@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import type { QuizMasterQuestion, QuizMasterResult } from "@scholarkit/contracts";
+import { masterCard } from "./keep";
+import type { QuizCandidate } from "./quiz";
+
+const base = {
+  id: "q1",
+  level: 2,
+  part: 0,
+  show: [],
+  point: "Assumptions",
+  hint: null,
+};
+const result = (key: QuizMasterResult["key"]): QuizMasterResult => ({
+  id: "q1",
+  verdict: "wrong",
+  points: [],
+  note: "",
+  why: "Uneven spread breaks the test's standard errors.",
+  key,
+  from: {
+    part: 0,
+    source: 0,
+    page: 312,
+    quote: "The residuals have the same variance.",
+  },
+});
+const reading = {
+  kind: "reading",
+  key: "r1",
+  title: "Field (2018): Discovering statistics",
+  binder: { binder: "b1", path: "items/Field 2018.md", item: "Field 2018" },
+} as unknown as QuizCandidate;
+
+describe("keep as a card", () => {
+  it("puts the right choice and why on the back, the passage as its source", () => {
+    const question: QuizMasterQuestion = {
+      ...base,
+      kind: "choice",
+      prompt: "What does homoscedasticity mean?",
+      choices: ["Equal variance", "Normal errors"],
+      multiple: false,
+    };
+    const card = masterCard(
+      question,
+      result({ kind: "choice", picked: [0] }),
+      [[reading]],
+      "Regression",
+    );
+    expect(card).toEqual({
+      front: "What does homoscedasticity mean?",
+      back: "Equal variance\n\nUneven spread breaks the test's standard errors.",
+      topic: "Regression",
+      source: {
+        kind: "practice",
+        label: "Field (2018), page 312",
+        quote: "The residuals have the same variance.",
+        link: { app: "binder", project: "b1", file: "items/Field 2018.md", page: null },
+      },
+    });
+  });
+
+  it("writes an order out and leaves diagrams alone", () => {
+    const order: QuizMasterQuestion = {
+      ...base,
+      kind: "order",
+      prompt: "Order the steps.",
+      items: ["Fit", "Check", "Report"],
+    };
+    expect(
+      masterCard(order, result({ kind: "order", order: [0, 1, 2] }), [[]], null)?.back,
+    ).toMatch(/^1\. Fit\n2\. Check\n3\. Report\n\n/);
+    const label: QuizMasterQuestion = {
+      ...base,
+      kind: "label",
+      prompt: "Label it.",
+      mermaid: "graph LR; GAP1-->GAP2",
+      gaps: 2,
+      labels: ["X", "Y"],
+    };
+    expect(
+      masterCard(label, result({ kind: "label", placed: [0, 1] }), [[]], null),
+    ).toBeNull();
+  });
+});

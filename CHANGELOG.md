@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+- **Primer** is our app for practice and cards, in your browser at primer.scholarkit.app. It reads the courses, exams and topics of your study plan in Waypoint, and works without one too, with decks of your own.
+- **Today** shows the weak spots before the exams of the next four weeks, with Practice for each, the next exam to rehearse and the last seven days. **Exams** lists every exam still to come, with how its topics stand and **Start rehearsal**.
+- **Practice** gets harder as you go, from your lecture notes in Cursive and your readings in Binder, as practice, an exam rehearsal against the clock or a quick check. Each score comes back to Waypoint's Audit as a check. With Plus and Pro.
+- **Review** brings back each card just before you'd forget it. Space shows the answer, 1 to 4 grade it. Free on every plan.
+- **Cards**: write them, take them from your highlights in Binder or the flashcard blocks in your Cursive notes, import Anki's plain text, or draft them from your notes with Plus and Pro. A question you missed in Practice can be kept as a card.
+- **Open source**: Primer's code is public at github.com/dwarsbit/primer-oss, under the GPL-3.0 license.

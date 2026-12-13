@@ -1,0 +1,261 @@
+@import "tailwindcss";
+@import "@scholarkit/editor/tokens.css";
+@import "@scholarkit/updates/updates.css";
+@import "@scholarkit/settings/settings.css";
+@import "@scholarkit/account-menu/account-menu.css";
+@import "@scholarkit/quiz/quiz.css";
+/* The classes of the editor package's loading screen, dialogs and dropdowns. */
+@source "../node_modules/@scholarkit/editor/src/components";
+
+/* ---------- Primer's color: moss green (#4E6B2A), where Binder has petrol ---------- */
+:root {
+  --brand: oklch(49% 0.098 130);
+  --primary: oklch(49% 0.098 130);
+  --primary-fill: oklch(49% 0.098 130);
+  --primary-edge: oklch(43.2% 0.09 130);
+  --ring: oklch(49% 0.098 130);
+  --selection: oklch(95.7% 0.018 124);
+  --tint: oklch(49% 0.098 130);
+  --tint-foreground: oklch(43.2% 0.09 130);
+  --tint-soft: oklch(49% 0.098 130 / 8%);
+  --tint-edge: oklch(49% 0.098 130 / 25%);
+  /* How sure someone is of a topic, as Waypoint's Audit shows it. */
+  --solid: oklch(59.6% 0.145 163.2);
+  --fairly-sure: oklch(64.8% 0.15 140);
+  --getting-there: oklch(66.6% 0.179 58.3);
+  --shaky: oklch(57.7% 0.245 27.3);
+}
+.dark {
+  --brand: oklch(75.8% 0.112 127);
+  --primary: oklch(75.8% 0.112 127);
+  --primary-fill: oklch(75.8% 0.112 127);
+  --primary-edge: oklch(75.8% 0.112 127);
+  --ring: oklch(75.8% 0.112 127);
+  --selection: oklch(75.8% 0.112 127 / 35%);
+  --tint: oklch(75.8% 0.112 127);
+  --tint-foreground: oklch(82% 0.098 126);
+  --tint-soft: oklch(75.8% 0.112 127 / 15%);
+  --tint-edge: oklch(75.8% 0.112 127 / 35%);
+  --solid: oklch(76.5% 0.177 163.2);
+  --fairly-sure: oklch(80% 0.15 140);
+  --getting-there: oklch(82.8% 0.189 84.4);
+  --shaky: oklch(70.4% 0.191 22.2);
+}
+
+/* ---------- Course colors, as Waypoint has them ---------- */
+:root {
+  --course-blue: oklch(54.6% 0.215 262.9);
+  --course-violet: oklch(54.1% 0.247 293);
+  --course-pink: oklch(59.2% 0.218 0.6);
+  --course-green: oklch(59.6% 0.145 163.2);
+  --course-orange: oklch(64.6% 0.194 41.1);
+  --course-teal: oklch(60% 0.118 184.7);
+  --course-red: oklch(57.7% 0.245 27.3);
+  --course-gray: oklch(55.6% 0.016 326);
+}
+.dark {
+  --course-blue: oklch(70.7% 0.165 254.6);
+  --course-violet: oklch(70.2% 0.183 293.5);
+  --course-pink: oklch(71.8% 0.202 349.8);
+  --course-green: oklch(76.5% 0.177 163.2);
+  --course-orange: oklch(75% 0.183 55.9);
+  --course-teal: oklch(77.7% 0.152 181.9);
+  --course-red: oklch(70.4% 0.191 22.2);
+  --course-gray: oklch(70.5% 0.015 326);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* ---------- Shell: the sidebar on the backdrop, the page as a card ---------- */
+.app {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 8px;
+  height: 100%;
+  padding: 8px;
+}
+.sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-size: 12px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--accent-foreground);
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+}
+.row:hover,
+.row:focus-visible {
+  background: var(--accent);
+}
+.row-active,
+.row-active:hover {
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+  font-weight: 500;
+}
+.row svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.count {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.course-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.status-dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+.menu-button {
+  display: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+.menu-button:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.scrim {
+  display: none;
+}
+
+/* A narrow window: the sidebar slides in over the page. */
+@media (max-width: 860px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidebar {
+    position: fixed;
+    z-index: 40;
+    inset: 0 auto 0 0;
+    width: 272px;
+    padding: 8px;
+    background: var(--sidebar);
+    box-shadow: var(--pop-shadow);
+    transform: translateX(-105%);
+    transition: transform 180ms ease;
+  }
+  .nav-open .sidebar {
+    transform: none;
+  }
+  .nav-open .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: oklch(0 0 0 / 25%);
+  }
+  .menu-button {
+    display: grid;
+  }
+}
+
+/* A page of the app: its header, then what it shows, in a column that reads well. */
+.page-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.page-column {
+  width: min(46rem, 100%);
+  margin: 0 auto;
+  padding: 20px 20px 48px;
+}
+.practice-page {
+  width: min(42rem, 100%);
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+}
+.meter {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.meter > div {
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* Today: what to practice, with the exams and the last week beside it. */
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  width: min(68rem, 100%);
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+}
+@media (max-width: 1100px) {
+  .today {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(46rem, 100%);
+  }
+}
+.bar-past {
+  background: color-mix(in oklch, var(--brand) 28%, transparent);
+}
+
+/* The cards of a deck: a row each, the whole row opens the card. */
+.cards-table {
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.cards-table th {
+  height: 28px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+.cards-table th:first-child {
+  width: 42%;
+}
+.cards-table td {
+  height: 36px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+.cards-table tbody tr {
+  cursor: pointer;
+}
+.cards-table tbody tr:hover,
+.cards-table tbody tr:focus-visible {
+  background: var(--accent);
+  outline: none;
+}
+.confirm.card-dialog,
+.confirm.found-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+}
