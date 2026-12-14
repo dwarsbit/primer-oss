@@ -8,3 +8,4 @@
 - **Review** brings back each card just before you'd forget it. Space shows the answer, 1 to 4 grade it. Free on every plan.
 - **Cards**: write them, take them from your highlights in Binder or the flashcard blocks in your Cursive notes, import Anki's plain text, or draft them from your notes with Plus and Pro. A question you missed in Practice can be kept as a card.
 - **Open source**: Primer's code is public at github.com/dwarsbit/primer-oss, under the GPL-3.0 license.
+- **Drawings**: an empty deck and a course without topics show a drawing in Primer's color, in light and dark mode.

@@ -8,6 +8,7 @@ import { ago, fromToday, lectureLabel } from "@/lib/labels";
 import { courseTopics } from "@/lib/today";
 import type { View } from "@/lib/views";
 import { basedOn, ConfidenceBars, ConfidenceLabel } from "./Confidence";
+import { Illustration } from "@scholarkit/illustrations";
 
 /**
  * A course: its next exam with Start rehearsal, then every topic with how sure you are of it
@@ -64,7 +65,8 @@ export function CourseView({
           )}
 
           {course.topics.length === 0 ? (
-            <div className="py-10 text-center text-[13px] text-muted-foreground">
+            <div className="flex flex-col items-center py-10 text-center text-[13px] text-muted-foreground">
+              <Illustration name="signpost" width={140} className="mb-2" />
               <p>
                 {t(
                   "This course has no topics yet. Add what its exams ask about in Waypoint.",

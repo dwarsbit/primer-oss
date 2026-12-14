@@ -51,6 +51,7 @@ import type { View } from "@/lib/views";
 import { CardDialog, FIELD } from "./CardDialog";
 import { FoundCards } from "./FoundCards";
 import { sourceLabel } from "./Review";
+import { Illustration } from "@scholarkit/illustrations";
 
 type Filter = "all" | "due" | "new" | "forgotten" | "suspended";
 type Adding = "write" | "binder" | "cursive" | "draft" | "anki";
@@ -281,7 +282,8 @@ export function Cards({
                 />
               </div>
             ) : cards.length === 0 ? (
-              <div className="py-12 text-center">
+              <div className="flex flex-col items-center py-12 text-center">
+                <Illustration name="cards" width={160} className="mb-3" />
                 <p className="text-[15px] font-semibold">
                   {t("No cards in this deck yet")}
                 </p>

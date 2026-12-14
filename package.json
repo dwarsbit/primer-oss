@@ -25,6 +25,7 @@
     "@scholarkit/degree": "workspace:*",
     "@scholarkit/editor": "workspace:*",
     "@scholarkit/i18n": "workspace:*",
+    "@scholarkit/illustrations": "workspace:*",
     "@scholarkit/monitoring": "workspace:*",
     "@scholarkit/quiz": "workspace:*",
     "@scholarkit/settings": "workspace:*",
