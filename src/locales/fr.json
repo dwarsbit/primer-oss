@@ -70,6 +70,7 @@
   "From": "Source",
   "Strength": "Solidité",
   "Next review": "Prochaine révision",
+  "Edit…": "Modifier…",
   "Cards are free on every plan.": "Les cartes sont gratuites dans chaque formule.",
   "New deck": "Nouveau paquet",
   "Name": "Nom",
@@ -679,8 +680,11 @@
   "Caption": "Légende",
   "Type / for commands": "Tapez / pour les commandes",
   "Slide": "Diapositive",
+  "Turn into": "Transformer en",
   "Add block below": "Ajouter un bloc dessous",
-  "Drag to move": "Faire glisser pour déplacer",
+  "Move up": "Monter",
+  "Move down": "Descendre",
+  "Drag to move, click for more": "Faites glisser pour déplacer, cliquez pour plus",
   "Footnote": "Note de bas de page",
   "Enter to finish. Type @ to cite a work.": "Entrée pour terminer. Tapez @ pour citer une œuvre.",
   "Footnotes": "Notes de bas de page",
@@ -785,7 +789,6 @@
   "Inline code": "Code en ligne",
   "Highlight": "Surligner",
   "Ask": "Demander",
-  "Turn into": "Transformer en",
   "Can edit": "Peut modifier",
   "Can read": "Peut lire",
   "Owner": "Propriétaire",
@@ -836,8 +839,6 @@
   "Add card": "Ajouter une carte",
   "Remove card": "Retirer la carte",
   "Remove card {number}": "Retirer la carte {number}",
-  "Move up": "Monter",
-  "Move down": "Descendre",
   "Learning goals": "Objectifs d’apprentissage",
   "What a learner can do after this page": "Ce qu’un apprenant sait faire après cette page",
   "{count} goals": {
@@ -1320,5 +1321,8 @@
   "Clear the sketch": "Effacer le croquis",
   "Your sketch": "Votre croquis",
   "Text on the sketch": "Texte sur le croquis",
-  "Type, then press Enter": "Tapez, puis appuyez sur Entrée"
+  "Type, then press Enter": "Tapez, puis appuyez sur Entrée",
+  "Cut": "Couper",
+  "Paste": "Coller",
+  "Select all": "Tout sélectionner"
 }

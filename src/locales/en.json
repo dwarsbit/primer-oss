@@ -66,6 +66,7 @@
   "From": "From",
   "Strength": "Strength",
   "Next review": "Next review",
+  "Edit…": "Edit…",
   "Cards are free on every plan.": "Cards are free on every plan.",
   "New deck": "New deck",
   "Name": "Name",
@@ -649,8 +650,11 @@
   "Caption": "Caption",
   "Type / for commands": "Type / for commands",
   "Slide": "Slide",
+  "Turn into": "Turn into",
   "Add block below": "Add block below",
-  "Drag to move": "Drag to move",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Drag to move, click for more": "Drag to move, click for more",
   "Footnote": "Footnote",
   "Enter to finish. Type @ to cite a work.": "Enter to finish. Type @ to cite a work.",
   "Footnotes": "Footnotes",
@@ -752,7 +756,6 @@
   "Inline code": "Inline code",
   "Highlight": "Highlight",
   "Ask": "Ask",
-  "Turn into": "Turn into",
   "Can edit": "Can edit",
   "Can read": "Can read",
   "Owner": "Owner",
@@ -803,8 +806,6 @@
   "Add card": "Add card",
   "Remove card": "Remove card",
   "Remove card {number}": "Remove card {number}",
-  "Move up": "Move up",
-  "Move down": "Move down",
   "Learning goals": "Learning goals",
   "What a learner can do after this page": "What a learner can do after this page",
   "{count} goals": {
@@ -1280,5 +1281,8 @@
   "Clear the sketch": "Clear the sketch",
   "Your sketch": "Your sketch",
   "Text on the sketch": "Text on the sketch",
-  "Type, then press Enter": "Type, then press Enter"
+  "Type, then press Enter": "Type, then press Enter",
+  "Cut": "Cut",
+  "Paste": "Paste",
+  "Select all": "Select all"
 }

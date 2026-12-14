@@ -70,6 +70,7 @@
   "From": "Origen",
   "Strength": "Solidez",
   "Next review": "Próximo repaso",
+  "Edit…": "Editar…",
   "Cards are free on every plan.": "Las tarjetas son gratis en todos los planes.",
   "New deck": "Nuevo mazo",
   "Name": "Nombre",
@@ -679,8 +680,11 @@
   "Caption": "Pie",
   "Type / for commands": "Escribe / para ver los comandos",
   "Slide": "Diapositiva",
+  "Turn into": "Convertir en",
   "Add block below": "Añadir bloque debajo",
-  "Drag to move": "Arrastra para mover",
+  "Move up": "Subir",
+  "Move down": "Bajar",
+  "Drag to move, click for more": "Arrastra para mover, haz clic para ver más",
   "Footnote": "Nota al pie",
   "Enter to finish. Type @ to cite a work.": "Intro para terminar. Escribe @ para citar una obra.",
   "Footnotes": "Notas al pie",
@@ -785,7 +789,6 @@
   "Inline code": "Código en línea",
   "Highlight": "Resaltado",
   "Ask": "Preguntar",
-  "Turn into": "Convertir en",
   "Can edit": "Puede editar",
   "Can read": "Puede leer",
   "Owner": "Propietario",
@@ -836,8 +839,6 @@
   "Add card": "Añadir tarjeta",
   "Remove card": "Quitar tarjeta",
   "Remove card {number}": "Quitar la tarjeta {number}",
-  "Move up": "Subir",
-  "Move down": "Bajar",
   "Learning goals": "Objetivos de aprendizaje",
   "What a learner can do after this page": "Lo que un estudiante sabe hacer después de esta página",
   "{count} goals": {
@@ -1320,5 +1321,8 @@
   "Clear the sketch": "Borrar el boceto",
   "Your sketch": "Tu boceto",
   "Text on the sketch": "Texto en el boceto",
-  "Type, then press Enter": "Escribe y pulsa Intro"
+  "Type, then press Enter": "Escribe y pulsa Intro",
+  "Cut": "Cortar",
+  "Paste": "Pegar",
+  "Select all": "Seleccionar todo"
 }

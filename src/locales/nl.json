@@ -66,6 +66,7 @@
   "From": "Bron",
   "Strength": "Sterkte",
   "Next review": "Volgende keer",
+  "Edit…": "Bewerken…",
   "Cards are free on every plan.": "Kaarten zijn gratis in elk abonnement.",
   "New deck": "Nieuwe stapel",
   "Name": "Naam",
@@ -649,8 +650,11 @@
   "Caption": "Bijschrift",
   "Type / for commands": "Typ / voor opdrachten",
   "Slide": "Dia",
+  "Turn into": "Omzetten naar",
   "Add block below": "Blok hieronder toevoegen",
-  "Drag to move": "Sleep om te verplaatsen",
+  "Move up": "Omhoog",
+  "Move down": "Omlaag",
+  "Drag to move, click for more": "Sleep om te verplaatsen, klik voor meer",
   "Footnote": "Voetnoot",
   "Enter to finish. Type @ to cite a work.": "Enter om af te ronden. Typ @ om een werk te citeren.",
   "Footnotes": "Voetnoten",
@@ -752,7 +756,6 @@
   "Inline code": "Inline code",
   "Highlight": "Markeren",
   "Ask": "Vragen",
-  "Turn into": "Omzetten naar",
   "Can edit": "Kan bewerken",
   "Can read": "Kan lezen",
   "Owner": "Eigenaar",
@@ -803,8 +806,6 @@
   "Add card": "Kaart toevoegen",
   "Remove card": "Kaart verwijderen",
   "Remove card {number}": "Kaart {number} verwijderen",
-  "Move up": "Omhoog",
-  "Move down": "Omlaag",
   "Learning goals": "Leerdoelen",
   "What a learner can do after this page": "Wat een lerende na deze pagina kan",
   "{count} goals": {
@@ -1280,5 +1281,8 @@
   "Clear the sketch": "Schets wissen",
   "Your sketch": "Je schets",
   "Text on the sketch": "Tekst op de schets",
-  "Type, then press Enter": "Typ en druk op Enter"
+  "Type, then press Enter": "Typ en druk op Enter",
+  "Cut": "Knippen",
+  "Paste": "Plakken",
+  "Select all": "Alles selecteren"
 }

@@ -9,3 +9,5 @@
 - **Cards**: write them, take them from your highlights in Binder or the flashcard blocks in your Cursive notes, import Anki's plain text, or draft them from your notes with Plus and Pro. A question you missed in Practice can be kept as a card.
 - **Open source**: Primer's code is public at github.com/dwarsbit/primer-oss, under the GPL-3.0 license.
 - **Drawings**: an empty deck and a course without topics show a drawing in Primer's color, in light and dark mode.
+- **Right-click in text**: fields show our own menu, with Cut, Copy, Paste and Select all. Shift+right-click shows your browser's menu, with its spelling suggestions.
+- **Right-click menus**: right-click a card to edit it, suspend it or delete it.

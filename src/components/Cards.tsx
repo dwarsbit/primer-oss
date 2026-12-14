@@ -28,6 +28,7 @@ import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { TextWithMath } from "@scholarkit/quiz";
 import { t, tn } from "@scholarkit/i18n";
+import { openContextMenu } from "@scholarkit/menu";
 import type { Course } from "@scholarkit/degree/year";
 import { readAnkiText } from "@/lib/anki";
 import { isDue, nextLabel, oftenForgotten, strength } from "@/lib/cards";
@@ -313,6 +314,31 @@ export function Cards({
                       tabIndex={0}
                       className={cn(card.suspended && "opacity-60")}
                       onClick={() => setOpen(card)}
+                      onContextMenu={(event) =>
+                        openContextMenu(event, [
+                          { label: t("Edit…"), onSelect: () => setOpen(card) },
+                          {
+                            label: card.suspended
+                              ? t("Take back into review")
+                              : t("Suspend"),
+                            onSelect: () =>
+                              void server
+                                .updateCard(card.id, { suspended: !card.suspended })
+                                .then(() => Promise.all([load(), onDecksChanged()]))
+                                .catch(() => {}),
+                          },
+                          "separator",
+                          {
+                            label: t("Delete"),
+                            destructive: true,
+                            onSelect: () =>
+                              void server
+                                .removeCard(card.id)
+                                .then(() => Promise.all([load(), onDecksChanged()]))
+                                .catch(() => {}),
+                          },
+                        ])
+                      }
                       onKeyDown={(event) => {
                         if (event.key === "Enter") setOpen(card);
                       }}
