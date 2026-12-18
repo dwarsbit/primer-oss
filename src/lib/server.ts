@@ -19,10 +19,13 @@ import type {
   QuizMasterAskResponse,
   QuizMasterPlanRequest,
   QuizMasterPlanResponse,
+  PrimerJob,
 } from "@scholarkit/contracts";
+import { PRIMER_JOB_WAIT_SECONDS } from "@scholarkit/contracts";
 import {
   AccountServer,
   browserTransport,
+  ServerError,
   type ServerProject,
 } from "@scholarkit/editor/lib/account";
 import type { QuizServer } from "./quiz";
@@ -125,11 +128,38 @@ export class PrimerServer extends AccountServer implements QuizServer {
   }
 
   quiz(request: WaypointQuizRequest): Promise<WaypointQuizResponse> {
-    return this.call("POST", "/api/primer/quiz", { json: request });
+    return this.written("/api/primer/quiz", request);
   }
 
   quizMasterPlan(request: QuizMasterPlanRequest): Promise<QuizMasterPlanResponse> {
-    return this.call("POST", "/api/primer/quiz-master/plan", { json: request });
+    return this.written("/api/primer/quiz-master/plan", request);
+  }
+
+  /**
+   * A quiz the server writes as a job: writing one can take longer than a proxy lets a request
+   * run, so the server answers at once and is asked about it until the quiz is written.
+   */
+  private async written<T>(path: string, request: object): Promise<T> {
+    let answer = await this.call<T | PrimerJob>("POST", `${path}?respond=async`, {
+      json: request,
+    });
+    let offlineSince: number | null = null;
+    while (isJob(answer)) {
+      try {
+        answer = await this.call<T | PrimerJob>(
+          "GET",
+          `/api/primer/jobs/${encodeURIComponent(answer.job)}?wait=${PRIMER_JOB_WAIT_SECONDS}`,
+        );
+        offlineSince = null;
+      } catch (error) {
+        // A moment without a connection: ask again, the server keeps the quiz an hour.
+        if (!(error instanceof ServerError) || error.status !== 0) throw error;
+        offlineSince ??= Date.now();
+        if (Date.now() - offlineSince > OFFLINE_MS) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+      }
+    }
+    return answer;
   }
 
   quizMasterAnswer(
@@ -141,6 +171,19 @@ export class PrimerServer extends AccountServer implements QuizServer {
   quizMasterAsk(request: QuizMasterAskRequest): Promise<QuizMasterAskResponse> {
     return this.call("POST", "/api/primer/quiz-master/ask", { json: request });
   }
+}
+
+/** How long a quiz being written is asked about without a connection before giving up. */
+const OFFLINE_MS = 60_000;
+
+/** Whether the server's answer is a quiz still being written. */
+function isJob(answer: unknown): answer is PrimerJob {
+  return (
+    typeof answer === "object" &&
+    answer !== null &&
+    "job" in answer &&
+    (answer as PrimerJob).state === "running"
+  );
 }
 
 export const server = new PrimerServer();
