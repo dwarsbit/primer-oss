@@ -549,6 +549,7 @@ function Shell({
               label: t("Primer on scholarkit.app"),
               url: "https://scholarkit.app/primer",
             }}
+            source="https://github.com/dwarsbit/primer-oss"
           />
         </div>
       </aside>

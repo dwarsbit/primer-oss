@@ -24,6 +24,20 @@ as a check under the topic's `#### Checks` in the course file
 Waypoint's Audit counts it. The API's side is `apps/api/src/primer.ts` in the Scholarkit monorepo,
 described in its `docs/services.md`.
 
+## The Scholarkit apps
+
+Primer is one of six open-source apps for students and academics. One free
+Scholarkit account works in all of them.
+
+| App                                         | What it's for                                            | Source code                                              |
+| ------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------- |
+| [Binder](https://scholarkit.app/binder)     | Collect, read and understand your sources                | [binder-oss](https://github.com/dwarsbit/binder-oss)     |
+| [Polemic](https://scholarkit.app/polemic)   | Write, compile and revise your paper in LaTeX            | [polemic-oss](https://github.com/dwarsbit/polemic-oss)   |
+| [Cursive](https://scholarkit.app/cursive)   | Turn your notes into talks, tutorials and sites          | [cursive-oss](https://github.com/dwarsbit/cursive-oss)   |
+| [Waypoint](https://scholarkit.app/waypoint) | Plan your courses, keep up and know what to review       | [waypoint-oss](https://github.com/dwarsbit/waypoint-oss) |
+| [Primer](https://scholarkit.app/primer)     | Practice for your exams and keep what you learn on cards | [primer-oss](https://github.com/dwarsbit/primer-oss)     |
+| [Rapport](https://scholarkit.app/rapport)   | Turn an interview recording into a checked transcript    | [rapport-oss](https://github.com/dwarsbit/rapport-oss)   |
+
 ## Develop
 
 ```sh
@@ -39,6 +53,7 @@ built by the Primer web image workflow and shipped with Promote.
 Primer is developed in the Scholarkit monorepo, in `apps/primer`, and mirrored to
 [dwarsbit/primer-oss](https://github.com/dwarsbit/primer-oss) with every change there. Pull requests are
 welcome there: an accepted one is applied in Scholarkit and comes back with the next update.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how.
 
 - [Changelog](CHANGELOG.md): what changed in each version
 - [Releasing](docs/releasing.md): how a version is tagged and published

@@ -2,6 +2,7 @@
 
 ## 0.1.0 (unreleased)
 
+- **Help**: **Source code on GitHub** in the Help menu opens the app's public repository, where you can report a bug, suggest an idea or read the code.
 - **Practice**: exam rehearsals and quick checks no longer fail with an error while the assistant writes them.
 - **Account menu**: shows this month's cloud compile on Free and this week's on Plus, with the date it starts again. What's unlimited on your plan, such as cloud compile on Pro and review links on Plus and Pro, has no row.
 - **Primer** is our app for practice and cards, in your browser at primer.scholarkit.app. It reads the courses, exams and topics of your study plan in Waypoint, and works without one too, with decks of your own.
