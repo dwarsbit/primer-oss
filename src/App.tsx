@@ -22,12 +22,13 @@ import type {
   PrimerStatsResponse,
 } from "@scholarkit/contracts";
 import { formatDate, t, tn } from "@scholarkit/i18n";
-import { AppLoading, HomeMark } from "@scholarkit/editor/components/AppShell";
+import { AppLoading } from "@scholarkit/editor/components/AppShell";
 import { BUTTON, messageOf } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
 import type { Account, ServerProject } from "@scholarkit/editor/lib/account";
 import { cn } from "@scholarkit/editor/lib/cn";
 import {
+  AppSwitcher,
   AccountCard,
   AccountMenu,
   FeedbackProvider,
@@ -36,7 +37,6 @@ import {
 } from "@scholarkit/account-menu";
 import {
   accountPage,
-  dashboardPage,
   projectPage,
   signInPage,
 } from "@scholarkit/account-menu/addresses";
@@ -460,9 +460,9 @@ function Shell({
       <div className="scrim" onClick={() => setNavOpen(false)} />
       <aside className="sidebar">
         <div className="flex h-11 flex-none items-center gap-1 px-2 text-sm font-semibold">
-          <HomeMark href={dashboardPage()} label={t("Scholarkit home")}>
+          <AppSwitcher app="primer">
             <Mark className="size-[22px]" />
-          </HomeMark>
+          </AppSwitcher>
           <span>{APP_NAME}</span>
         </div>
         <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pt-1">
