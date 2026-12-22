@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { BUTTON, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
+import { cn } from "@scholarkit/editor/lib/cn";
 import { formatList, t, tn } from "@scholarkit/i18n";
 import { standing } from "@scholarkit/degree/audit";
 import type { Day, Rating } from "@scholarkit/degree/year";
@@ -33,9 +34,9 @@ export function Exams({
     <>
       {header}
       <div className="page-body">
-        <div className="page-column">
+        <div className={cn("page-column", exams.length === 0 && "is-empty")}>
           {exams.length === 0 ? (
-            <p className="py-10 text-center text-[13px] text-muted-foreground">
+            <p className="page-empty text-[13px] text-muted-foreground">
               {t("No exams to come this year. Add them to your courses in Waypoint.")}
             </p>
           ) : (

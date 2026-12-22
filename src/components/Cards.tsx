@@ -235,7 +235,7 @@ export function Cards({
         {!deck ? (
           <NoDeck courses={courses} onPick={(value) => void pick(value)} />
         ) : (
-          <div className="px-5 pt-3 pb-10">
+          <div className={cn("px-5 pt-3 pb-10", cards?.length === 0 && "is-empty")}>
             <div className="flex flex-wrap items-center gap-1.5 pb-2">
               {(
                 [
@@ -283,7 +283,7 @@ export function Cards({
                 />
               </div>
             ) : cards.length === 0 ? (
-              <div className="flex flex-col items-center py-12 text-center">
+              <div className="page-empty">
                 <Illustration name="cards" width={160} className="mb-3" />
                 <p className="text-[15px] font-semibold">
                   {t("No cards in this deck yet")}
@@ -507,37 +507,41 @@ function NoDeck({
   onPick: (value: string) => void;
 }) {
   return (
-    <div className="mx-auto max-w-md px-5 py-14 text-center">
-      <h2 className="text-[17px] font-semibold">{t("Keep what you learn on cards")}</h2>
-      <p className="mt-1.5 text-[13px] text-muted-foreground">
-        {t(
-          "Primer brings each card back just before you'd forget it. Start a deck for a course, or one of your own. Cards are free on every plan.",
-        )}
-      </p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
-        {courses.map((course) => (
+    <div className="is-empty px-5 pt-5">
+      <div className="page-empty">
+        <h2 className="text-[17px] font-semibold">
+          {t("Keep what you learn on cards")}
+        </h2>
+        <p className="mt-1.5 text-[13px] text-muted-foreground">
+          {t(
+            "Primer brings each card back just before you'd forget it. Start a deck for a course, or one of your own. Cards are free on every plan.",
+          )}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {courses.map((course) => (
+            <button
+              key={course.path}
+              type="button"
+              className={cn(BUTTON, "flex items-center gap-2")}
+              onClick={() => onPick(`${COURSE}${course.path}`)}
+            >
+              <span
+                className="course-dot"
+                style={{ background: courseColor(course.color) }}
+                aria-hidden
+              />
+              {course.title}
+            </button>
+          ))}
           <button
-            key={course.path}
             type="button"
             className={cn(BUTTON, "flex items-center gap-2")}
-            onClick={() => onPick(`${COURSE}${course.path}`)}
+            onClick={() => onPick(NEW_DECK)}
           >
-            <span
-              className="course-dot"
-              style={{ background: courseColor(course.color) }}
-              aria-hidden
-            />
-            {course.title}
+            <Plus className="size-3.5" aria-hidden />
+            {t("New deck")}
           </button>
-        ))}
-        <button
-          type="button"
-          className={cn(BUTTON, "flex items-center gap-2")}
-          onClick={() => onPick(NEW_DECK)}
-        >
-          <Plus className="size-3.5" aria-hidden />
-          {t("New deck")}
-        </button>
+        </div>
       </div>
     </div>
   );

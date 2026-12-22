@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowUpRight, Zap } from "lucide-react";
 import { BUTTON, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
+import { cn } from "@scholarkit/editor/lib/cn";
 import { t, tn } from "@scholarkit/i18n";
 import { confidenceOf } from "@scholarkit/degree/audit";
 import type { Course, Day, Topic } from "@scholarkit/degree/year";
@@ -36,7 +37,7 @@ export function CourseView({
     <>
       {header}
       <div className="page-body">
-        <div className="page-column">
+        <div className={cn("page-column", course.topics.length === 0 && "is-empty")}>
           {exam && covered.length > 0 && (
             <section className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3.5">
               <div className="min-w-0 flex-1">
@@ -65,7 +66,7 @@ export function CourseView({
           )}
 
           {course.topics.length === 0 ? (
-            <div className="flex flex-col items-center py-10 text-center text-[13px] text-muted-foreground">
+            <div className="page-empty text-[13px] text-muted-foreground">
               <Illustration name="signpost" width={140} className="mb-2" />
               <p>
                 {t(

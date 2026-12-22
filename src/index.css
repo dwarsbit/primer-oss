@@ -191,6 +191,22 @@ body,
   margin: 0 auto;
   padding: 20px 20px 48px;
 }
+/* With nothing to show, the words sit in the middle of the room that is left. */
+.page-body > .is-empty {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  padding-bottom: 20px;
+}
+.page-empty {
+  display: flex;
+  max-width: 28rem;
+  flex-direction: column;
+  align-items: center;
+  margin: auto;
+  padding: 24px 0;
+  text-align: center;
+}
 .practice-page {
   width: min(42rem, 100%);
   margin: 0 auto;
