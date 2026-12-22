@@ -14,3 +14,5 @@
 - **Drawings**: an empty deck and a course without topics show a drawing in Primer's color, in light and dark mode.
 - **Right-click in text**: fields show our own menu, with Cut, Copy, Paste and Select all. Shift+right-click shows your browser's menu, with its spelling suggestions.
 - **Right-click menus**: right-click a card to edit it, suspend it or delete it.
+- **AI credits**: the bar for this month's AI fills up as you use credits, like the bars for storage and cloud compile. It showed what was left, so it looked full when you had hardly used any.
+- **Usage bars**: storage, cloud compile and AI credits turn orange from 80% used and red from 90%. From 80%, the account menu says when your credits or cloud compile reset, such as **Resets in 3 days**.
