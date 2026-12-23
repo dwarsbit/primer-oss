@@ -10,7 +10,12 @@ import {
   type QuizWho,
   type WorkKind,
 } from "@scholarkit/contracts";
-import { useUpgrade } from "@scholarkit/account-menu";
+import {
+  agreementMissing,
+  AgreementNotice,
+  useAgreement,
+  useUpgrade,
+} from "@scholarkit/account-menu";
 import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
 import { DateField } from "@scholarkit/editor/components/DateField";
 import {
@@ -86,6 +91,10 @@ export function ShareDialog({
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<QuizShare | null>(null);
   const upgrade = useUpgrade();
+  /** Student accounts need a processor agreement first. */
+  const missing = agreementMissing(useAgreement().standing);
+  /** The share the teacher wants student accounts for, before there is an agreement. */
+  const [wanted, setWanted] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -215,12 +224,20 @@ export function ShareDialog({
             />
             <Settings
               kind={kind}
-              settings={share}
+              settings={
+                missing && wanted === share.id ? { ...share, who: "students" } : share
+              }
+              missing={missing}
               accounts={accounts}
               waypoint={waypoint}
               answered={share.answered > 0}
               disabled={busy}
-              onChange={(next) => void change(share, next)}
+              onChange={(next) => {
+                // Shows what it needs first; until then the share stays as it is.
+                const waits = missing && next.who === "students";
+                setWanted(waits ? share.id : null);
+                if (!waits && (next.who ?? "") !== share.who) void change(share, next);
+              }}
             />
             {problem && <Problem text={problem} />}
             <Footer
@@ -275,6 +292,7 @@ export function ShareDialog({
             key={who.class ?? LINK}
             kind={kind}
             accounts={accounts}
+            missing={missing}
             waypoint={waypoint}
             waiting={waiting}
             busy={busy}
@@ -381,6 +399,7 @@ function Settings({
   kind,
   settings,
   accounts,
+  missing,
   waypoint,
   answered,
   disabled,
@@ -389,6 +408,8 @@ function Settings({
   kind: WorkKind;
   settings: ShareSettings;
   accounts: Accounts | null;
+  /** The teacher has no processor agreement yet, which student accounts need. */
+  missing: boolean;
   /** The Waypoint course of the class. */
   waypoint: ClassCourse | null;
   /** Someone answered: who answers can't change, as it was promised to them. */
@@ -410,7 +431,8 @@ function Settings({
               onChange={(who) => onChange({ who })}
             />
           )}
-          {named && (
+          {named && missing && <AgreementNotice about="students" />}
+          {named && !missing && (
             <>
               <Row label={t("Ask for the student number")}>
                 <div className="flex justify-end">
@@ -612,6 +634,7 @@ function Domains({
 function NewShare({
   kind,
   accounts,
+  missing,
   waypoint,
   waiting,
   busy,
@@ -620,6 +643,7 @@ function NewShare({
 }: {
   kind: WorkKind;
   accounts: Accounts | null;
+  missing: boolean;
   waypoint: ClassCourse | null;
   waiting: string | null;
   busy: boolean;
@@ -635,12 +659,14 @@ function NewShare({
     due: null,
     topic: null,
   });
+  const needsAgreement = missing && settings.who === "students";
   return (
     <>
       <Settings
         kind={kind}
         settings={settings}
         accounts={accounts}
+        missing={missing}
         waypoint={waypoint}
         answered={false}
         disabled={busy}
@@ -650,15 +676,19 @@ function NewShare({
       <Footer
         note={
           waiting ??
-          (kind === "assignment"
-            ? t("Students get the assignment as it is now.")
-            : t("Students get the quiz as it is now."))
+          (needsAgreement
+            ? kind === "assignment"
+              ? t("Assignments need the agreement first.")
+              : t("Accept the agreement first, or share it anonymously.")
+            : kind === "assignment"
+              ? t("Students get the assignment as it is now.")
+              : t("Students get the quiz as it is now."))
         }
       >
         <button
           type="button"
           className={PRIMARY_BUTTON}
-          disabled={busy || waiting !== null}
+          disabled={busy || waiting !== null || needsAgreement}
           onClick={() => onShare(settings)}
         >
           {kind === "assignment" ? t("Give to the class") : t("Share")}

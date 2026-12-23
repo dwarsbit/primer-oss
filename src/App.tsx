@@ -38,6 +38,9 @@ import { Select } from "@scholarkit/editor/components/Select";
 import type { Account, ServerProject } from "@scholarkit/editor/lib/account";
 import { cn } from "@scholarkit/editor/lib/cn";
 import {
+  AGREEMENT_DRAFT_PDF,
+  AgreementBanner,
+  AgreementProvider,
   AppSwitcher,
   AccountCard,
   AccountMenu,
@@ -649,226 +652,234 @@ function Shell({
   }
 
   return (
-    <div className={cn("app", navOpen && "nav-open")}>
-      <div className="scrim" onClick={() => setNavOpen(false)} />
-      <aside className="sidebar">
-        <div className="flex h-11 flex-none items-center gap-1 px-2 text-sm font-semibold">
-          <AppSwitcher app="primer">
-            <Mark className="size-[22px]" />
-          </AppSwitcher>
-          <span>{APP_NAME}</span>
-        </div>
-        {(side === "create" ||
-          (quizzes?.length ?? 0) > 0 ||
-          (assignments?.length ?? 0) > 0) && (
-          <SideSwitch
-            side={side}
-            onSwitch={(next) =>
-              go(next === "create" ? { kind: "quizzes" } : { kind: "today" })
+    <AgreementProvider
+      client={server.agreements}
+      name={account.name}
+      openPdf={() => window.location.assign(accountPage(AGREEMENT_DRAFT_PDF))}
+      off={!accounts || side !== "create"}
+    >
+      <div className={cn("app", navOpen && "nav-open")}>
+        <div className="scrim" onClick={() => setNavOpen(false)} />
+        <aside className="sidebar">
+          <div className="flex h-11 flex-none items-center gap-1 px-2 text-sm font-semibold">
+            <AppSwitcher app="primer">
+              <Mark className="size-[22px]" />
+            </AppSwitcher>
+            <span>{APP_NAME}</span>
+          </div>
+          {(side === "create" ||
+            (quizzes?.length ?? 0) > 0 ||
+            (assignments?.length ?? 0) > 0) && (
+            <SideSwitch
+              side={side}
+              onSwitch={(next) =>
+                go(next === "create" ? { kind: "quizzes" } : { kind: "today" })
+              }
+            />
+          )}
+          <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pt-1">
+            {side === "create" ? (
+              <>
+                {row(
+                  { kind: "quizzes" },
+                  t("Quizzes"),
+                  <ListChecks aria-hidden />,
+                  quizzes?.length,
+                  tn(quizzes?.length ?? 0, "One quiz", "{count} quizzes"),
+                )}
+                {accounts && (
+                  <>
+                    {row(
+                      { kind: "assignments" },
+                      t("Assignments"),
+                      <FileText aria-hidden />,
+                      assignments?.length,
+                      tn(
+                        assignments?.length ?? 0,
+                        "One assignment",
+                        "{count} assignments",
+                      ),
+                    )}
+                    {row(
+                      { kind: "to-grade" },
+                      t("To grade"),
+                      <Inbox aria-hidden />,
+                      toGrade?.total,
+                      tn(
+                        toGrade?.total ?? 0,
+                        "One student's work to grade",
+                        "The work of {count} students to grade",
+                      ),
+                    )}
+                  </>
+                )}
+                {classes && (
+                  <>
+                    <div className="flex items-center justify-between pt-4 pr-0.5 pb-1 pl-2">
+                      <h2 className="text-xs text-muted-foreground">{t("Classes")}</h2>
+                      <button
+                        type="button"
+                        className="quiz-icon size-6"
+                        aria-label={t("New class…")}
+                        title={t("New class…")}
+                        onClick={addClass}
+                      >
+                        <Plus className="size-3.5" aria-hidden />
+                      </button>
+                    </div>
+                    {classes.classes.map((one) =>
+                      row(
+                        { kind: "class", class: one.id },
+                        one.name,
+                        <UsersRound aria-hidden />,
+                        one.quizzes,
+                        accounts
+                          ? tn(
+                              one.quizzes,
+                              "One quiz or assignment",
+                              "{count} quizzes and assignments",
+                            )
+                          : tn(one.quizzes, "One quiz", "{count} quizzes"),
+                      ),
+                    )}
+                    {classes.classes.length === 0 && (
+                      <p className="px-2 py-1 text-xs text-muted-foreground">
+                        {t("Give a class its quizzes on one page.")}
+                      </p>
+                    )}
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                {row({ kind: "today" }, t("Today"), <Sun aria-hidden />)}
+                {row(
+                  { kind: "review", deck: null },
+                  t("Review"),
+                  <Repeat aria-hidden />,
+                  toReview,
+                  tn(toReview, "One card to review", "{count} cards to review"),
+                )}
+                {row(
+                  { kind: "cards", deck: null },
+                  t("Cards"),
+                  <Layers aria-hidden />,
+                  cardCount,
+                  tn(cardCount, "One card", "{count} cards"),
+                )}
+                {row(
+                  { kind: "exams" },
+                  t("Exams"),
+                  <GraduationCap aria-hidden />,
+                  soonExams,
+                  tn(
+                    soonExams,
+                    "One exam in the next four weeks",
+                    "{count} exams in the next four weeks",
+                  ),
+                )}
+                {named && (
+                  <>
+                    <div className="px-1 pt-4 pb-1">
+                      {degrees.length > 1 ? (
+                        <Select
+                          className="h-7 w-full rounded-md px-1 text-xs text-muted-foreground hover:bg-accent"
+                          aria-label={t("Study plan")}
+                          value={named.id}
+                          options={degrees.map((one) => ({
+                            value: one.id,
+                            label: one.name,
+                          }))}
+                          onChange={onDegree}
+                        />
+                      ) : (
+                        <h2 className="truncate px-1 text-xs text-muted-foreground">
+                          {named.name}
+                        </h2>
+                      )}
+                    </div>
+                    {courses.map((one) =>
+                      row(
+                        { kind: "course", course: one.path },
+                        one.title,
+                        <span
+                          className="course-dot"
+                          style={{ background: courseColor(one.color) }}
+                          aria-hidden
+                        />,
+                        weakIn.get(one.path),
+                        tn(
+                          weakIn.get(one.path) ?? 0,
+                          "One weak spot before its next exam",
+                          "{count} weak spots before its next exam",
+                        ),
+                      ),
+                    )}
+                    {courses.length === 0 && (
+                      <p className="px-2 py-1 text-xs text-muted-foreground">
+                        {t("No courses this year yet.")}
+                      </p>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </nav>
+          {side === "practice" && quizzes?.length === 0 && !assignments?.length && (
+            <div className="px-1 pb-1">
+              {row({ kind: "quizzes" }, t("Create a quiz"), <PenLine aria-hidden />)}
+            </div>
+          )}
+          <div className="flex h-10 flex-none items-center gap-1 border-t px-1">
+            <button
+              type="button"
+              className="row min-w-0 flex-1"
+              onClick={() => setSettings(true)}
+            >
+              <SettingsIcon aria-hidden />
+              {t("Settings")}
+            </button>
+            <HelpMenu
+              start="https://scholarkit.app/docs/primer/getting-started/"
+              guide={{
+                label: t("Primer on scholarkit.app"),
+                url: "https://scholarkit.app/primer",
+              }}
+              source="https://github.com/dwarsbit/primer-oss"
+            />
+          </div>
+        </aside>
+
+        <main className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%),0_0_0_1px_var(--border)]">
+          <AgreementBanner />
+          {page}
+        </main>
+
+        {newClass && (
+          <NewClassDialog
+            earlier={classes?.classes ?? []}
+            onMade={() => void refreshClasses()}
+            onClose={() => setNewClass(false)}
+          />
+        )}
+        {settings && (
+          <SettingsDialog
+            onClose={() => setSettings(false)}
+            accountCard={
+              <AccountCard
+                account={{ ...account, photo: account.image }}
+                plan={account.plan}
+                loadUsage={() => server.usage()}
+                onManage={() => window.location.assign(accountPage("/account"))}
+                onUpgrade={(next) => window.location.assign(accountPage(next))}
+                external={false}
+                onSignOut={signOut}
+              />
             }
           />
         )}
-        <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pt-1">
-          {side === "create" ? (
-            <>
-              {row(
-                { kind: "quizzes" },
-                t("Quizzes"),
-                <ListChecks aria-hidden />,
-                quizzes?.length,
-                tn(quizzes?.length ?? 0, "One quiz", "{count} quizzes"),
-              )}
-              {accounts && (
-                <>
-                  {row(
-                    { kind: "assignments" },
-                    t("Assignments"),
-                    <FileText aria-hidden />,
-                    assignments?.length,
-                    tn(
-                      assignments?.length ?? 0,
-                      "One assignment",
-                      "{count} assignments",
-                    ),
-                  )}
-                  {row(
-                    { kind: "to-grade" },
-                    t("To grade"),
-                    <Inbox aria-hidden />,
-                    toGrade?.total,
-                    tn(
-                      toGrade?.total ?? 0,
-                      "One student's work to grade",
-                      "The work of {count} students to grade",
-                    ),
-                  )}
-                </>
-              )}
-              {classes && (
-                <>
-                  <div className="flex items-center justify-between pt-4 pr-0.5 pb-1 pl-2">
-                    <h2 className="text-xs text-muted-foreground">{t("Classes")}</h2>
-                    <button
-                      type="button"
-                      className="quiz-icon size-6"
-                      aria-label={t("New class…")}
-                      title={t("New class…")}
-                      onClick={addClass}
-                    >
-                      <Plus className="size-3.5" aria-hidden />
-                    </button>
-                  </div>
-                  {classes.classes.map((one) =>
-                    row(
-                      { kind: "class", class: one.id },
-                      one.name,
-                      <UsersRound aria-hidden />,
-                      one.quizzes,
-                      accounts
-                        ? tn(
-                            one.quizzes,
-                            "One quiz or assignment",
-                            "{count} quizzes and assignments",
-                          )
-                        : tn(one.quizzes, "One quiz", "{count} quizzes"),
-                    ),
-                  )}
-                  {classes.classes.length === 0 && (
-                    <p className="px-2 py-1 text-xs text-muted-foreground">
-                      {t("Give a class its quizzes on one page.")}
-                    </p>
-                  )}
-                </>
-              )}
-            </>
-          ) : (
-            <>
-              {row({ kind: "today" }, t("Today"), <Sun aria-hidden />)}
-              {row(
-                { kind: "review", deck: null },
-                t("Review"),
-                <Repeat aria-hidden />,
-                toReview,
-                tn(toReview, "One card to review", "{count} cards to review"),
-              )}
-              {row(
-                { kind: "cards", deck: null },
-                t("Cards"),
-                <Layers aria-hidden />,
-                cardCount,
-                tn(cardCount, "One card", "{count} cards"),
-              )}
-              {row(
-                { kind: "exams" },
-                t("Exams"),
-                <GraduationCap aria-hidden />,
-                soonExams,
-                tn(
-                  soonExams,
-                  "One exam in the next four weeks",
-                  "{count} exams in the next four weeks",
-                ),
-              )}
-              {named && (
-                <>
-                  <div className="px-1 pt-4 pb-1">
-                    {degrees.length > 1 ? (
-                      <Select
-                        className="h-7 w-full rounded-md px-1 text-xs text-muted-foreground hover:bg-accent"
-                        aria-label={t("Study plan")}
-                        value={named.id}
-                        options={degrees.map((one) => ({
-                          value: one.id,
-                          label: one.name,
-                        }))}
-                        onChange={onDegree}
-                      />
-                    ) : (
-                      <h2 className="truncate px-1 text-xs text-muted-foreground">
-                        {named.name}
-                      </h2>
-                    )}
-                  </div>
-                  {courses.map((one) =>
-                    row(
-                      { kind: "course", course: one.path },
-                      one.title,
-                      <span
-                        className="course-dot"
-                        style={{ background: courseColor(one.color) }}
-                        aria-hidden
-                      />,
-                      weakIn.get(one.path),
-                      tn(
-                        weakIn.get(one.path) ?? 0,
-                        "One weak spot before its next exam",
-                        "{count} weak spots before its next exam",
-                      ),
-                    ),
-                  )}
-                  {courses.length === 0 && (
-                    <p className="px-2 py-1 text-xs text-muted-foreground">
-                      {t("No courses this year yet.")}
-                    </p>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </nav>
-        {side === "practice" && quizzes?.length === 0 && !assignments?.length && (
-          <div className="px-1 pb-1">
-            {row({ kind: "quizzes" }, t("Create a quiz"), <PenLine aria-hidden />)}
-          </div>
-        )}
-        <div className="flex h-10 flex-none items-center gap-1 border-t px-1">
-          <button
-            type="button"
-            className="row min-w-0 flex-1"
-            onClick={() => setSettings(true)}
-          >
-            <SettingsIcon aria-hidden />
-            {t("Settings")}
-          </button>
-          <HelpMenu
-            start="https://scholarkit.app/docs/primer/getting-started/"
-            guide={{
-              label: t("Primer on scholarkit.app"),
-              url: "https://scholarkit.app/primer",
-            }}
-            source="https://github.com/dwarsbit/primer-oss"
-          />
-        </div>
-      </aside>
-
-      <main className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%),0_0_0_1px_var(--border)]">
-        {page}
-      </main>
-
-      {newClass && (
-        <NewClassDialog
-          earlier={classes?.classes ?? []}
-          onMade={() => void refreshClasses()}
-          onClose={() => setNewClass(false)}
-        />
-      )}
-      {settings && (
-        <SettingsDialog
-          onClose={() => setSettings(false)}
-          accountCard={
-            <AccountCard
-              account={{ ...account, photo: account.image }}
-              plan={account.plan}
-              loadUsage={() => server.usage()}
-              onManage={() => window.location.assign(accountPage("/account"))}
-              onUpgrade={(next) => window.location.assign(accountPage(next))}
-              external={false}
-              onSignOut={signOut}
-            />
-          }
-        />
-      )}
-    </div>
+      </div>
+    </AgreementProvider>
   );
 }
 

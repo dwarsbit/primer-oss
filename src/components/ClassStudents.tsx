@@ -11,6 +11,11 @@ import {
 import { cn } from "@scholarkit/editor/lib/cn";
 import { dayOf } from "@scholarkit/degree/year";
 import { formatNumber, t, tn } from "@scholarkit/i18n";
+import {
+  agreementMissing,
+  AgreementNotice,
+  useAgreement,
+} from "@scholarkit/account-menu";
 import { Illustration } from "@scholarkit/illustrations";
 import { openContextMenu, type MenuItem } from "@scholarkit/menu";
 import { classCsv, saveCsv } from "@/lib/csv";
@@ -60,6 +65,7 @@ export function ClassStudents({
   const [found, setFound] = useState<ClassStudentsResponse | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const missing = agreementMissing(useAgreement().standing);
   const [opened, setOpened] = useState<string | null>(null);
   const [removing, setRemoving] = useState<ClassStudent | null>(null);
   const load = useCallback(
@@ -90,7 +96,7 @@ export function ClassStudents({
       onSelect: () => setRemoving(student),
     },
   ];
-  const add = canAdd && (
+  const add = canAdd && !missing && (
     <button
       type="button"
       className={cn(BUTTON, "flex items-center gap-1.5")}
@@ -114,9 +120,18 @@ export function ClassStudents({
                 "Students join by themselves from the class link, once a quiz or assignment asks for a student account. You can also put them on the list first, to see who hasn't started.",
               )}
             </p>
+            {canAdd && missing && (
+              <div className="mb-4 max-w-[480px] text-left">
+                <AgreementNotice about="students" />
+              </div>
+            )}
             <div className="flex flex-wrap justify-center gap-2">
               {add}
-              <button type="button" className={PRIMARY_BUTTON} onClick={onLink}>
+              <button
+                type="button"
+                className={canAdd && missing ? BUTTON : PRIMARY_BUTTON}
+                onClick={onLink}
+              >
                 {t("Class link")}
               </button>
             </div>
@@ -144,6 +159,11 @@ export function ClassStudents({
             )}
           </div>
           {problem && <p className="pb-2 text-[13px] text-destructive">{problem}</p>}
+          {canAdd && missing && (
+            <div className="mb-3 max-w-[560px]">
+              <AgreementNotice about="students" />
+            </div>
+          )}
           <table className="cards-table class-table w-full text-[13px]">
             <thead>
               <tr>

@@ -61,6 +61,7 @@ import type {
   TeacherQuizzesResponse,
   ToGradeResponse,
 } from "@scholarkit/contracts";
+import { agreementClient } from "@scholarkit/account-menu";
 import { PRIMER_JOB_WAIT_SECONDS } from "@scholarkit/contracts";
 import {
   AccountServer,
@@ -79,6 +80,11 @@ export class PrimerServer extends AccountServer implements QuizServer {
   constructor() {
     super(browserTransport, "waypoint");
   }
+
+  /** The processor agreement that student accounts need. */
+  readonly agreements = agreementClient((method, path, body) =>
+    this.call(method, path, body && { json: body }),
+  );
 
   /** The degrees of the account, Waypoint's projects. */
   degrees(): Promise<ServerProject[]> {
