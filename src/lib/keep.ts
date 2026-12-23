@@ -1,5 +1,9 @@
 import type {
+  AskedExercise,
+  AskedKey,
+  AskedQuestion,
   PrimerCardInput,
+  QuizAttempt,
   QuizMasterQuestion,
   QuizMasterResult,
 } from "@scholarkit/contracts";
@@ -19,7 +23,7 @@ export function masterCard(
   topic: string | null,
 ): PrimerCardInput | null {
   if (question.kind === "label" || question.show.length > 0) return null;
-  const answer = answerText(question, result);
+  const answer = answerText(question, result.key);
   if (answer === null) return null;
   const from = result.from;
   const source = from ? sources[from.part]?.[from.source] : undefined;
@@ -41,10 +45,9 @@ export function masterCard(
 
 /** The right answer, in words and LaTeX, as the back of a card holds it. */
 export function answerText(
-  question: QuizMasterQuestion,
-  result: QuizMasterResult,
+  question: QuizMasterQuestion | AskedQuestion,
+  key: QuizMasterResult["key"] | Exclude<AskedKey, { kind: "blanks" }>,
 ): string | null {
-  const key = result.key;
   switch (key.kind) {
     case "choice":
       return question.kind === "choice"
@@ -82,3 +85,71 @@ export function answerText(
       return null;
   }
 }
+
+/**
+ * What a student missed in a teacher's quiz as cards, in the quiz's order: the question on the
+ * front with what there is to choose from, the right answer and why on the back. `left` counts
+ * the ones about a picture, which a card can't hold.
+ */
+export function missedCards(attempt: QuizAttempt): {
+  cards: PrimerCardInput[];
+  left: number;
+} {
+  const cards: PrimerCardInput[] = [];
+  let left = 0;
+  const label = t("{quiz}, a quiz by {name}", {
+    quiz: attempt.quiz.title,
+    name: attempt.quiz.by,
+  }).slice(0, 300);
+  const add = (question: AskedQuestion, exercise: AskedExercise | null) => {
+    const result = attempt.answers.find(({ id }) => id === question.id)?.result;
+    if (!result || result.verdict === null || result.verdict === "right") return;
+    const answer =
+      result.key.kind === "blanks"
+        ? filledIn(question, result.key.answers)
+        : answerText(question, result.key);
+    if (question.picture || exercise?.picture || answer === null) {
+      left += 1;
+      return;
+    }
+    cards.push({
+      front: [exercise?.text ?? "", question.prompt, choicesOf(question)]
+        .filter((part) => part.trim())
+        .join("\n\n")
+        .slice(0, 4000),
+      back: [answer, result.solution]
+        .filter((part) => part.trim())
+        .join("\n\n")
+        .slice(0, 8000),
+      topic: null,
+      source: { kind: "practice", label, quote: "", link: null },
+    });
+  };
+  for (const item of attempt.items)
+    if (item.kind === "exercise") item.parts.forEach((part) => add(part, item));
+    else add(item, null);
+  return { cards, left };
+}
+
+/** What a question shows to choose from, a line each; a blanks text with its gaps. */
+function choicesOf(question: AskedQuestion): string {
+  switch (question.kind) {
+    case "choice":
+      return question.choices.map((choice) => `• ${choice}`).join("\n");
+    case "order":
+      return question.items.map((item) => `• ${item}`).join("\n");
+    case "match":
+      return question.left.map((side) => `• ${side}`).join("\n");
+    case "blanks":
+      return question.parts.join("___");
+    default:
+      return "";
+  }
+}
+
+const filledIn = (question: AskedQuestion, answers: string[][]) =>
+  question.kind === "blanks"
+    ? question.parts.reduce(
+        (text, part, n) => text + (answers[n - 1]?.[0] ?? "") + part,
+      )
+    : null;

@@ -276,3 +276,920 @@ body,
 .confirm.found-dialog {
   width: min(36rem, calc(100vw - 2rem));
 }
+
+/* Draft questions and Import questions: what was found, to tick and keep. */
+.confirm.questions-dialog {
+  width: min(44rem, calc(100vw - 2rem));
+}
+.found-list {
+  max-height: 60vh;
+  margin: 12px -4px 0;
+  padding: 0 4px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.found-card {
+  padding: 8px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.found-ticked {
+  border-color: var(--tint-edge);
+}
+.found-quote {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--primary-fill);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.found-quote cite {
+  display: block;
+  font-style: normal;
+}
+.found-left {
+  margin-bottom: 10px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.found-left summary {
+  cursor: pointer;
+}
+.found-left ul {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  padding-left: 14px;
+}
+.found-from {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.found-from > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+}
+.found-from > div {
+  flex: 1;
+  min-width: 0;
+}
+.found-from h3 {
+  font-weight: 600;
+}
+.found-from p {
+  color: var(--muted-foreground);
+}
+.found-count {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.found-count button {
+  min-width: 28px;
+  height: 22px;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+.found-count button[aria-pressed="true"] {
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+}
+
+/* Practice and Create, at the top of the sidebar. */
+.side-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin: 2px 8px 6px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.side-switch button {
+  height: 22px;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.side-switch button:hover {
+  color: var(--foreground);
+}
+.side-switch button[aria-pressed="true"] {
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+  font-weight: 500;
+}
+
+/* Writing a quiz: a card a question, and the one being written open in its place. */
+.quiz-page {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  font-size: 13px;
+}
+.quiz-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.quiz-card[data-lifted] {
+  z-index: 10;
+  border-color: var(--tint);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.18);
+}
+.quiz-closed {
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+}
+.quiz-closed:hover,
+.quiz-closed:focus-within {
+  border-color: var(--tint-edge);
+}
+.quiz-open {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 6px 6px 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.quiz-opened {
+  padding: 6px 14px 14px;
+  border-color: var(--tint-edge);
+}
+.quiz-opened > :nth-child(2) {
+  margin-top: 6px;
+}
+.quiz-close {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.quiz-close:hover {
+  color: var(--foreground);
+}
+.quiz-number {
+  min-width: 14px;
+  flex: none;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.quiz-unfinished {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--warning) 12%, transparent);
+  color: var(--warning);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.quiz-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.quiz-icon:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.quiz-icon:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.quiz-grip {
+  cursor: grab;
+  touch-action: none;
+}
+.quiz-label {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.quiz-field {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--input);
+  border-radius: 7px;
+  background: var(--background);
+  line-height: 1.45;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+}
+.quiz-field::placeholder,
+.quiz-line::placeholder {
+  color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+}
+.quiz-field:focus {
+  border-color: var(--tint);
+  box-shadow: 0 0 0 3px var(--tint-soft);
+}
+.quiz-field[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+.quiz-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+}
+.quiz-row:focus-within {
+  border-color: var(--tint-edge);
+}
+.quiz-row[data-lifted] {
+  position: relative;
+  z-index: 10;
+  border-color: var(--tint);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.18);
+}
+.quiz-line {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  line-height: 1.6;
+  outline: none;
+}
+.quiz-tick {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--muted-foreground);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.quiz-tick[aria-checked="true"] {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--background);
+}
+.quiz-add-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-top: 4px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+.quiz-add-row:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.quiz-add {
+  padding: 12px 14px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+.quiz-add-inside {
+  padding: 8px 12px 10px;
+}
+.quiz-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  font-size: 12px;
+  cursor: pointer;
+}
+.quiz-pill:hover {
+  border-color: var(--tint-edge);
+  background: var(--tint-soft);
+}
+.quiz-pill svg {
+  width: 14px;
+  height: 14px;
+}
+.quiz-pill-on,
+.quiz-pill-on:hover {
+  border-color: var(--tint-edge);
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+}
+.quiz-title {
+  min-width: 0;
+  height: 26px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  outline: none;
+}
+.quiz-title:hover {
+  border-color: var(--border);
+}
+.quiz-title:focus {
+  border-color: var(--tint);
+}
+.quiz-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklch, var(--warning) 10%, transparent);
+  font-size: 13px;
+}
+.quiz-undo {
+  position: sticky;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 5px 6px 5px 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--popover);
+  box-shadow: var(--pop-shadow);
+}
+
+/* A page's parts, in its header: a quiz's questions and its results. */
+.page-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 12px;
+}
+.page-tabs a {
+  height: 20px;
+  padding: 0 9px;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  line-height: 20px;
+}
+.page-tabs a:hover {
+  color: var(--foreground);
+}
+.page-tabs a[aria-current="page"] {
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+  font-weight: 500;
+}
+
+/* Totals or each student: another way to see the same results. */
+.view-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 12px;
+}
+.view-switch button {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.view-switch button:hover {
+  color: var(--foreground);
+}
+.view-switch button[aria-pressed="true"] {
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+  font-weight: 500;
+}
+
+/* The Waypoint course a class follows, over its work. */
+.course-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 13px;
+}
+.course-bar a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.course-bar-pick {
+  flex: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.course-bar-pick:hover {
+  color: var(--foreground);
+}
+
+/* A teacher's quiz, under its topic. */
+.teacher-quiz {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 7px;
+  background: var(--tint-soft);
+  font-size: 13px;
+}
+
+/* The students in a pasted list, before they are added. */
+.student-list {
+  max-height: 10rem;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.student-list table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 12px;
+}
+.student-list td {
+  height: 26px;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.student-list tr + tr td {
+  border-top: 1px solid var(--border);
+}
+.student-list td:not(:first-child) {
+  color: var(--muted-foreground);
+}
+.student-list td:nth-child(2) {
+  width: 48%;
+}
+.student-list td:nth-child(3) {
+  width: 20%;
+}
+
+/* Sharing a quiz. */
+.confirm.share-dialog {
+  width: min(30rem, calc(100vw - 2rem));
+}
+.share-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+  align-items: center;
+  gap: 12px;
+}
+.share-who {
+  min-width: 0;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+}
+.share-who legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.share-who > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.share-who label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.share-who input {
+  position: absolute;
+  opacity: 0;
+}
+.share-who label:has(:checked) {
+  border-color: var(--tint);
+  background: var(--tint-soft);
+  box-shadow: 0 0 0 1px var(--tint);
+}
+.share-who label:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.share-who:disabled label:not(:has(:checked)) {
+  opacity: 0.55;
+}
+.quiz-behind {
+  background: var(--tint-soft);
+}
+.state-pill {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.state-pill[data-on] {
+  border-color: var(--tint-edge);
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+}
+.class-table td {
+  height: 48px;
+}
+/* The weeks come first and are short: the quiz's name gets the room. */
+.class-table[data-weeks] th:first-child {
+  width: 7rem;
+}
+
+/* How students did: a row a question. */
+.results {
+  display: grid;
+  gap: 14px;
+  width: min(64rem, 100%);
+  margin: 0 auto;
+  padding: 20px 20px 48px;
+}
+.results-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.results-table th {
+  height: 28px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+.results-table th:first-child {
+  width: 42%;
+}
+.results-table td {
+  height: 38px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.students-table th:first-child {
+  width: 28%;
+}
+.students-table th:nth-child(4) {
+  width: 9%;
+}
+.students-table th:nth-child(6) {
+  width: 20%;
+}
+.students-table tr[data-open] {
+  cursor: pointer;
+}
+.students-table tr[data-open]:hover td {
+  background: var(--accent);
+}
+.results.answers {
+  width: min(48rem, 100%);
+}
+.results-meter {
+  width: 104px;
+  flex: none;
+  border-radius: 999px;
+}
+/* On a phone each question is a block: its text, how it went, then what went wrong. */
+@media (max-width: 640px) {
+  .share-row,
+  .share-who > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .share-who > div {
+    gap: 8px;
+  }
+  .results-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .results-table tbody,
+  .results-table tr,
+  .results-table td {
+    display: block;
+    height: auto;
+  }
+  .results-table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .results-table td {
+    padding: 3px 0;
+    border: 0;
+  }
+  .results-table td:empty {
+    display: none;
+  }
+  /* A student is two lines: the name with the result, then the number with the day. */
+  .students-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .students-table td:nth-child(4) {
+    display: none;
+  }
+  .students-table td:nth-child(3),
+  .students-table td:nth-child(5) {
+    grid-column: 2;
+    text-align: right;
+  }
+  .students-table td:nth-child(3) {
+    grid-row: 1;
+  }
+}
+
+/* Writing an assignment: what to do and what it is graded on, with how it is handed in beside it. */
+.page-body.assignment-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  font-size: 13px;
+}
+.assignment-main {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  width: min(46rem, 100%);
+  margin: 0 auto;
+  padding: 20px 20px 48px;
+}
+.assignment-side {
+  padding: 4px 16px 24px;
+  border-left: 1px solid var(--border);
+  background: color-mix(in oklch, var(--muted) 35%, transparent);
+}
+.assignment-side section {
+  padding: 14px 0;
+}
+.assignment-side section + section {
+  border-top: 1px solid var(--border);
+}
+.assignment-side h2 {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.assignment-side section > p {
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+.criteria {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+.criterion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 6px 0 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
+.criterion:first-child {
+  border-radius: 7px 7px 0 0;
+}
+.criterion[data-lifted] {
+  position: relative;
+  z-index: 10;
+  border-radius: 7px;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.18);
+}
+.criterion-points {
+  flex: none;
+  width: 44px;
+  height: 28px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+}
+.criterion-points:focus {
+  border-color: var(--tint);
+  box-shadow: 0 0 0 3px var(--tint-soft);
+}
+.criteria-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  padding: 0 14px 0 8px;
+}
+
+/* Grading: the students, one's work, and its points beside it. */
+.grading {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 300px;
+  flex: 1;
+  min-height: 0;
+  font-size: 13px;
+}
+.grading > * {
+  min-height: 0;
+  overflow-y: auto;
+}
+.grading-students {
+  padding: 10px 6px 24px;
+  border-right: 1px solid var(--border);
+}
+.grading-students section + section {
+  margin-top: 14px;
+}
+.grading-students h2 {
+  padding: 4px 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.grading-students a,
+.grading-students p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+.grading-students p {
+  display: block;
+  color: var(--muted-foreground);
+  line-height: 30px;
+}
+.grading-students a:hover {
+  background: var(--accent);
+}
+.grading-students a[aria-current] {
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+  font-weight: 500;
+}
+.grading-pick {
+  display: none;
+}
+.grading-work {
+  padding: 18px 24px 48px;
+}
+.grading-work > * {
+  max-width: 44rem;
+}
+.grading-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: color-mix(in oklch, var(--warning) 10%, transparent);
+}
+.grading-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 16px 24px;
+  border-left: 1px solid var(--border);
+  background: color-mix(in oklch, var(--muted) 35%, transparent);
+}
+.points {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.points > :is(legend, label) {
+  display: block;
+  margin-bottom: 6px;
+  padding: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.points > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.points > div > label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.points > div > label:hover {
+  background: var(--accent);
+}
+.points input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+}
+.points > div > label:has(:checked) {
+  border-color: var(--primary-edge);
+  background: var(--primary-fill);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+.points > div > label:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (max-width: 1100px) {
+  .grading {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .grading-students {
+    display: none;
+  }
+  .grading-pick {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+}
+@media (max-width: 800px) {
+  .grading {
+    display: block;
+    overflow-y: auto;
+  }
+  .grading > * {
+    overflow: visible;
+  }
+  .grading-work {
+    padding: 16px 20px 24px;
+  }
+  .grading-side {
+    padding: 16px 20px 40px;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+}
+@media (max-width: 1023px) {
+  .page-body.assignment-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .assignment-side {
+    padding: 4px 20px 24px;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+}

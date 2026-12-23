@@ -6,6 +6,8 @@ Practice's question tools, as Primer's quiz master uses them: what the quiz mast
 - `src/Marks.tsx`: `Marks`, how an answer was marked: right, partly or not, point by point, the right answer and why. `showAnswer={false}` keeps the answer back while a second try is open.
 - `src/Show.tsx`: `Show` (equations, graphs and diagrams) and `Quote`, the passage a question rests on, with Open in Cursive or Binder.
 - `src/answers.ts`: `emptyDraft` (a question's answer before the student starts), `answerOf` (the answer to send, or null while there is none) and `parseNumber`.
+- `src/Run.tsx`: `QuizRun`, a teacher's quiz as a student takes it: a question or an exercise at a time, then how it went. The questions, answers and marks have the shapes of `packages/contracts/src/primer-quizzes.ts` (`AskedItem`, `AskedAnswer`, `AskedResult`); the caller sends the answers. `src/Asked.tsx` has its parts: `AskedInput`, `AskedMarks` (with the student's own marking of a short answer) and `Picture`, and `src/asked-answers.ts` what `answers.ts` has for the quiz master. These quizzes have one more kind, `blanks`: a field in the text for each blank.
+- `src/Sortable.tsx`: `SortableRows` and `useSortableRow`, rows put in another order by dragging or by keys, for Order and Primer's quiz editor.
 - `src/quiz.css`: the styles. Import it in the app's CSS. It is plain CSS on the page's own tokens (`--tint`, `--tint-soft`, `--muted`, `--border`, `--success`, `--warning`, `--destructive`, …), so each app shows the tools in its own tint and in dark mode. It brings KaTeX's and MathLive's fonts.
 
 ## The kinds of question

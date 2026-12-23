@@ -9,7 +9,8 @@ export function Header({
   account,
 }: {
   menu: ReactNode;
-  title: string;
+  /** The page's title, or a control that names it, such as a quiz's own title. */
+  title: ReactNode;
   /** Beside the title: a word on the page, or a control such as Cards' deck. */
   detail?: ReactNode;
   children?: ReactNode;
@@ -18,7 +19,11 @@ export function Header({
   return (
     <header className="flex h-11 flex-none items-center gap-2 border-b px-3">
       {menu}
-      <h1 className="min-w-0 truncate text-sm font-semibold">{title}</h1>
+      {typeof title === "string" ? (
+        <h1 className="min-w-0 truncate text-sm font-semibold">{title}</h1>
+      ) : (
+        title
+      )}
       {detail &&
         (typeof detail === "string" ? (
           <span className="hidden flex-none text-xs text-muted-foreground sm:inline">

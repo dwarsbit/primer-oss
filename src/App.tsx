@@ -9,17 +9,27 @@ import {
 } from "react";
 import {
   ArrowLeft,
+  FileText,
   GraduationCap,
+  Inbox,
   Layers,
+  ListChecks,
   Menu,
+  PenLine,
+  Plus,
   Repeat,
   Settings as SettingsIcon,
   Sun,
+  UsersRound,
 } from "lucide-react";
 import type {
+  AssignmentSummary,
   PrimerCardInput,
+  PrimerClassesResponse,
   PrimerDeck,
   PrimerStatsResponse,
+  TeacherQuizSummary,
+  ToGradeResponse,
 } from "@scholarkit/contracts";
 import { formatDate, t, tn } from "@scholarkit/i18n";
 import { AppLoading } from "@scholarkit/editor/components/AppShell";
@@ -34,6 +44,7 @@ import {
   FeedbackProvider,
   HelpMenu,
   UpgradeProvider,
+  useUpgrade,
 } from "@scholarkit/account-menu";
 import {
   accountPage,
@@ -45,24 +56,36 @@ import { useWaypointDegree } from "@/lib/degree";
 import { deckFor } from "@/lib/cards";
 import { courseColor } from "@/lib/labels";
 import { server } from "@/lib/server";
+import { classesOffer } from "@/lib/upgrade-offers";
 import { AHEAD_DAYS, comingExams, spotsByCourse, spotsFor } from "@/lib/today";
 import {
   currentAddress,
   go,
   pathOf,
+  replaceView,
+  sideOf,
   subscribeToAddress,
   viewOf,
+  type Side,
   type View,
 } from "@/lib/views";
+import { AssignmentPage } from "./components/AssignmentPage";
+import { Assignments } from "./components/Assignments";
 import { Cards } from "./components/Cards";
+import { ClassPage, NewClassDialog } from "./components/ClassPage";
 import { CourseView } from "./components/CourseView";
 import { Exams } from "./components/Exams";
+import { GradingPage } from "./components/GradingPage";
 import { Header } from "./components/Header";
+import { KeepMissed } from "./components/KeepMissed";
 import { Mark } from "./components/Mark";
 import { Practice } from "./components/Practice";
+import { QuizPage } from "./components/QuizPage";
+import { Quizzes } from "./components/Quizzes";
 import { Review } from "./components/Review";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { Today } from "./components/Today";
+import { ToGrade } from "./components/ToGrade";
 
 /** The app's name, which no language translates. */
 const APP_NAME = "Primer";
@@ -83,6 +106,25 @@ function saveDegree(id: string) {
     localStorage.setItem(DEGREE_KEY, id);
   } catch {
     // Private windows without storage: the newest degree opens next time.
+  }
+}
+
+/** The side Primer was on last, in this browser: it opens there again. */
+const SIDE_KEY = "primer.side";
+
+function savedSide(): Side {
+  try {
+    return localStorage.getItem(SIDE_KEY) === "create" ? "create" : "practice";
+  } catch {
+    return "practice";
+  }
+}
+
+function saveSide(side: Side) {
+  try {
+    localStorage.setItem(SIDE_KEY, side);
+  } catch {
+    // Private windows without storage: Primer opens on Practice.
   }
 }
 
@@ -126,6 +168,11 @@ function Loading({ problem }: { problem: string | null }) {
 }
 
 export function App() {
+  // Primer's own address opens the side used last; every other address says which it is.
+  useEffect(() => {
+    if (currentAddress() === "/" && savedSide() === "create")
+      replaceView({ kind: "quizzes" });
+  }, []);
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const [degrees, setDegrees] = useState<ServerProject[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -202,6 +249,64 @@ function Shell({
   const navOpen = navOpenAt === address;
   const setNavOpen = (open: boolean) => setNavOpenAt(open ? address : null);
 
+  const side = sideOf(view);
+  useEffect(() => saveSide(side), [side]);
+  const [quizzes, setQuizzes] = useState<TeacherQuizSummary[] | null>(null);
+  const [quizzesProblem, setQuizzesProblem] = useState<string | null>(null);
+  const refreshQuizzes = useCallback(
+    () =>
+      server.quizzes().then(
+        (found) => {
+          setQuizzes(found);
+          setQuizzesProblem(null);
+        },
+        (error: unknown) => setQuizzesProblem(messageOf(error)),
+      ),
+    [],
+  );
+  useEffect(() => void refreshQuizzes(), [refreshQuizzes]);
+  // The classes they are shared with. The sidebar goes without them when they don't load.
+  const [classes, setClasses] = useState<PrimerClassesResponse | null>(null);
+  const [newClass, setNewClass] = useState(false);
+  const upgrade = useUpgrade();
+  const refreshClasses = useCallback(
+    () => server.classes().then(setClasses, () => undefined),
+    [],
+  );
+  useEffect(() => void refreshClasses(), [refreshClasses]);
+  // Assignments need student accounts, which not every server has.
+  const accounts = classes?.studentAccounts ?? false;
+  const [assignments, setAssignments] = useState<AssignmentSummary[] | null>(null);
+  const [toGrade, setToGrade] = useState<ToGradeResponse | null>(null);
+  const [assignmentsProblem, setAssignmentsProblem] = useState<string | null>(null);
+  const refreshAssignments = useCallback(() => {
+    if (!accounts) return;
+    Promise.all([server.assignments(), server.toGrade()]).then(
+      ([found, waiting]) => {
+        setAssignments(found);
+        setToGrade(waiting);
+        setAssignmentsProblem(null);
+      },
+      (error: unknown) => setAssignmentsProblem(messageOf(error)),
+    );
+  }, [accounts]);
+  useEffect(() => refreshAssignments(), [refreshAssignments]);
+  const refreshCreate = useCallback(() => {
+    void refreshQuizzes();
+    void refreshClasses();
+    refreshAssignments();
+  }, [refreshQuizzes, refreshClasses, refreshAssignments]);
+  const addClass = () => {
+    if (
+      upgrade &&
+      classes &&
+      classes.most !== null &&
+      classes.classes.length >= classes.most
+    )
+      upgrade(classesOffer());
+    else setNewClass(true);
+  };
+
   const [decks, setDecks] = useState<PrimerDeck[] | null>(null);
   const decksNow = useRef<PrimerDeck[]>([]);
 
@@ -258,8 +363,11 @@ function Shell({
   const exams = useMemo(() => comingExams(courses, today), [courses, today]);
   const weakIn = useMemo(() => spotsByCourse(spots), [spots]);
 
-  if (id && degree.state === "loading") return <Loading problem={null} />;
-  if (degree.state === "failed") return <Loading problem={degree.problem} />;
+  // Writing quizzes needs no study plan, so it doesn't wait for one.
+  if (side === "practice" && view.kind !== "keep") {
+    if (id && degree.state === "loading") return <Loading problem={null} />;
+    if (degree.state === "failed") return <Loading problem={degree.problem} />;
+  }
 
   const named = degrees.find((one) => one.id === id) ?? null;
   const waypoint = projectPage("waypoint", id ?? undefined);
@@ -288,7 +396,7 @@ function Shell({
       <Menu className="size-4" aria-hidden />
     </button>
   );
-  const header = (title: string, detail?: ReactNode, children?: ReactNode) => (
+  const header = (title: ReactNode, detail?: ReactNode, children?: ReactNode) => (
     <Header menu={menu} title={title} detail={detail} account={avatar}>
       {children}
     </Header>
@@ -305,6 +413,12 @@ function Shell({
       pathOf(target) === pathOf(view) ||
       ((target.kind === "review" || target.kind === "cards") &&
         target.kind === view.kind) ||
+      (target.kind === "quizzes" && view.kind === "quiz") ||
+      (target.kind === "assignments" && view.kind === "assignment") ||
+      (target.kind === "to-grade" && view.kind === "grading") ||
+      (target.kind === "class" &&
+        view.kind === "class" &&
+        target.class === view.class) ||
       (view.kind === "practice" &&
         target.kind === "course" &&
         target.course === view.course);
@@ -341,7 +455,85 @@ function Shell({
   ).length;
 
   let page: ReactNode;
-  if (view.kind === "review") {
+  if (view.kind === "quizzes") {
+    page = (
+      <Quizzes
+        header={header}
+        quizzes={quizzes}
+        problem={quizzesProblem}
+        onRefresh={refreshQuizzes}
+      />
+    );
+  } else if (view.kind === "quiz") {
+    page = (
+      <QuizPage
+        key={view.quiz}
+        view={view}
+        header={header}
+        courses={courses}
+        onChanged={refreshCreate}
+      />
+    );
+  } else if (view.kind === "assignments") {
+    page = (
+      <Assignments
+        header={header}
+        assignments={assignments}
+        problem={assignmentsProblem}
+        onRefresh={refreshAssignments}
+      />
+    );
+  } else if (view.kind === "assignment") {
+    page = (
+      <AssignmentPage
+        key={view.assignment}
+        view={view}
+        header={header}
+        onChanged={refreshCreate}
+      />
+    );
+  } else if (view.kind === "to-grade") {
+    page = (
+      <ToGrade
+        header={header}
+        found={toGrade}
+        problem={assignmentsProblem}
+        onRefresh={refreshAssignments}
+      />
+    );
+  } else if (view.kind === "grading") {
+    page = (
+      <GradingPage
+        key={view.share}
+        view={view}
+        header={header}
+        onChanged={refreshAssignments}
+      />
+    );
+  } else if (view.kind === "class") {
+    page = (
+      <ClassPage
+        key={view.class}
+        id={view.class}
+        header={header}
+        quizzes={quizzes ?? []}
+        assignments={assignments ?? []}
+        page={view.page}
+        studentAccounts={accounts}
+        plans={degrees}
+        onChanged={refreshCreate}
+      />
+    );
+  } else if (view.kind === "keep") {
+    page = (
+      <KeepMissed
+        key={view.attempt}
+        attempt={view.attempt}
+        header={header}
+        onKept={refresh}
+      />
+    );
+  } else if (view.kind === "review") {
     page = (
       <Review
         key={view.deck ?? ""}
@@ -389,6 +581,7 @@ function Shell({
         key={course.path}
         header={header(course.title, named?.name)}
         course={course}
+        year={degree.state === "open" ? degree.year : null}
         today={today}
         waypoint={waypoint}
         onOpen={go}
@@ -465,75 +658,169 @@ function Shell({
           </AppSwitcher>
           <span>{APP_NAME}</span>
         </div>
+        {(side === "create" ||
+          (quizzes?.length ?? 0) > 0 ||
+          (assignments?.length ?? 0) > 0) && (
+          <SideSwitch
+            side={side}
+            onSwitch={(next) =>
+              go(next === "create" ? { kind: "quizzes" } : { kind: "today" })
+            }
+          />
+        )}
         <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pt-1">
-          {row({ kind: "today" }, t("Today"), <Sun aria-hidden />)}
-          {row(
-            { kind: "review", deck: null },
-            t("Review"),
-            <Repeat aria-hidden />,
-            toReview,
-            tn(toReview, "One card to review", "{count} cards to review"),
-          )}
-          {row(
-            { kind: "cards", deck: null },
-            t("Cards"),
-            <Layers aria-hidden />,
-            cardCount,
-            tn(cardCount, "One card", "{count} cards"),
-          )}
-          {row(
-            { kind: "exams" },
-            t("Exams"),
-            <GraduationCap aria-hidden />,
-            soonExams,
-            tn(
-              soonExams,
-              "One exam in the next four weeks",
-              "{count} exams in the next four weeks",
-            ),
-          )}
-          {named && (
+          {side === "create" ? (
             <>
-              <div className="px-1 pt-4 pb-1">
-                {degrees.length > 1 ? (
-                  <Select
-                    className="h-7 w-full rounded-md px-1 text-xs text-muted-foreground hover:bg-accent"
-                    aria-label={t("Study plan")}
-                    value={named.id}
-                    options={degrees.map((one) => ({ value: one.id, label: one.name }))}
-                    onChange={onDegree}
-                  />
-                ) : (
-                  <h2 className="truncate px-1 text-xs text-muted-foreground">
-                    {named.name}
-                  </h2>
-                )}
-              </div>
-              {courses.map((one) =>
-                row(
-                  { kind: "course", course: one.path },
-                  one.title,
-                  <span
-                    className="course-dot"
-                    style={{ background: courseColor(one.color) }}
-                    aria-hidden
-                  />,
-                  weakIn.get(one.path),
-                  tn(
-                    weakIn.get(one.path) ?? 0,
-                    "One weak spot before its next exam",
-                    "{count} weak spots before its next exam",
-                  ),
+              {row(
+                { kind: "quizzes" },
+                t("Quizzes"),
+                <ListChecks aria-hidden />,
+                quizzes?.length,
+                tn(quizzes?.length ?? 0, "One quiz", "{count} quizzes"),
+              )}
+              {accounts && (
+                <>
+                  {row(
+                    { kind: "assignments" },
+                    t("Assignments"),
+                    <FileText aria-hidden />,
+                    assignments?.length,
+                    tn(
+                      assignments?.length ?? 0,
+                      "One assignment",
+                      "{count} assignments",
+                    ),
+                  )}
+                  {row(
+                    { kind: "to-grade" },
+                    t("To grade"),
+                    <Inbox aria-hidden />,
+                    toGrade?.total,
+                    tn(
+                      toGrade?.total ?? 0,
+                      "One student's work to grade",
+                      "The work of {count} students to grade",
+                    ),
+                  )}
+                </>
+              )}
+              {classes && (
+                <>
+                  <div className="flex items-center justify-between pt-4 pr-0.5 pb-1 pl-2">
+                    <h2 className="text-xs text-muted-foreground">{t("Classes")}</h2>
+                    <button
+                      type="button"
+                      className="quiz-icon size-6"
+                      aria-label={t("New class…")}
+                      title={t("New class…")}
+                      onClick={addClass}
+                    >
+                      <Plus className="size-3.5" aria-hidden />
+                    </button>
+                  </div>
+                  {classes.classes.map((one) =>
+                    row(
+                      { kind: "class", class: one.id },
+                      one.name,
+                      <UsersRound aria-hidden />,
+                      one.quizzes,
+                      accounts
+                        ? tn(
+                            one.quizzes,
+                            "One quiz or assignment",
+                            "{count} quizzes and assignments",
+                          )
+                        : tn(one.quizzes, "One quiz", "{count} quizzes"),
+                    ),
+                  )}
+                  {classes.classes.length === 0 && (
+                    <p className="px-2 py-1 text-xs text-muted-foreground">
+                      {t("Give a class its quizzes on one page.")}
+                    </p>
+                  )}
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              {row({ kind: "today" }, t("Today"), <Sun aria-hidden />)}
+              {row(
+                { kind: "review", deck: null },
+                t("Review"),
+                <Repeat aria-hidden />,
+                toReview,
+                tn(toReview, "One card to review", "{count} cards to review"),
+              )}
+              {row(
+                { kind: "cards", deck: null },
+                t("Cards"),
+                <Layers aria-hidden />,
+                cardCount,
+                tn(cardCount, "One card", "{count} cards"),
+              )}
+              {row(
+                { kind: "exams" },
+                t("Exams"),
+                <GraduationCap aria-hidden />,
+                soonExams,
+                tn(
+                  soonExams,
+                  "One exam in the next four weeks",
+                  "{count} exams in the next four weeks",
                 ),
               )}
-              {courses.length === 0 && (
-                <p className="px-2 py-1 text-xs text-muted-foreground">
-                  {t("No courses this year yet.")}
-                </p>
+              {named && (
+                <>
+                  <div className="px-1 pt-4 pb-1">
+                    {degrees.length > 1 ? (
+                      <Select
+                        className="h-7 w-full rounded-md px-1 text-xs text-muted-foreground hover:bg-accent"
+                        aria-label={t("Study plan")}
+                        value={named.id}
+                        options={degrees.map((one) => ({
+                          value: one.id,
+                          label: one.name,
+                        }))}
+                        onChange={onDegree}
+                      />
+                    ) : (
+                      <h2 className="truncate px-1 text-xs text-muted-foreground">
+                        {named.name}
+                      </h2>
+                    )}
+                  </div>
+                  {courses.map((one) =>
+                    row(
+                      { kind: "course", course: one.path },
+                      one.title,
+                      <span
+                        className="course-dot"
+                        style={{ background: courseColor(one.color) }}
+                        aria-hidden
+                      />,
+                      weakIn.get(one.path),
+                      tn(
+                        weakIn.get(one.path) ?? 0,
+                        "One weak spot before its next exam",
+                        "{count} weak spots before its next exam",
+                      ),
+                    ),
+                  )}
+                  {courses.length === 0 && (
+                    <p className="px-2 py-1 text-xs text-muted-foreground">
+                      {t("No courses this year yet.")}
+                    </p>
+                  )}
+                </>
               )}
             </>
           )}
         </nav>
+        {side === "practice" && quizzes?.length === 0 && !assignments?.length && (
+          <div className="px-1 pb-1">
+            {row({ kind: "quizzes" }, t("Create a quiz"), <PenLine aria-hidden />)}
+          </div>
+        )}
         <div className="flex h-10 flex-none items-center gap-1 border-t px-1">
           <button
             type="button"
@@ -558,6 +845,13 @@ function Shell({
         {page}
       </main>
 
+      {newClass && (
+        <NewClassDialog
+          earlier={classes?.classes ?? []}
+          onMade={() => void refreshClasses()}
+          onClose={() => setNewClass(false)}
+        />
+      )}
       {settings && (
         <SettingsDialog
           onClose={() => setSettings(false)}
@@ -574,6 +868,34 @@ function Shell({
           }
         />
       )}
+    </div>
+  );
+}
+
+/** Practice, where someone learns, and Create, where they write and grade for students. */
+function SideSwitch({
+  side,
+  onSwitch,
+}: {
+  side: Side;
+  onSwitch: (side: Side) => void;
+}) {
+  const sides: Array<[Side, string]> = [
+    ["practice", t("Practice")],
+    ["create", t("Create")],
+  ];
+  return (
+    <div className="side-switch" role="group" aria-label={t("Practice or Create")}>
+      {sides.map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={side === key}
+          onClick={() => side !== key && onSwitch(key)}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

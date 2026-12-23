@@ -2,6 +2,15 @@
 
 ## 0.1.0 (unreleased)
 
+- **Create**: write quizzes for your students. **Create a quiz** at the bottom of the sidebar starts the first one. After that, **Practice** and **Create** at the top of the sidebar go from what you learn to what you write. Ask multiple choice, short answers, blanks, numbers, equations, steps in order and pairs to match, or write an exercise with questions about one text. Questions can have a picture, a hint, and why the answer is right. **Try it** shows the quiz as students get it. Free on every plan.
+- **Draft questions**: in a quiz, **Draft questions…** writes questions from your own lecture notes in Cursive and readings in Binder, each with the passage it rests on. Pick a topic of your course, or any project or binder, and which kinds of question you want. You check and change each one, and only what you keep goes in the quiz. With Plus and Pro.
+- **Import questions**: bring your questions from Moodle, as GIFT or Moodle XML with their pictures, or from the question blocks in your Cursive pages. **Import…** in a quiz shows each one before you keep it, and says what can't come along. Free on every plan.
+- **Share a quiz**: students answer on their phone or laptop, without an account, from a link or a QR code on your slide. Choose when it opens, when it's due, and when the right answers show. Change it later with **Publish changes**, or stop sharing and keep the results.
+- **Results**: once five students answered, see how many got each question right the first time, hardest first, and what went wrong most. You never see who answered.
+- **Classes**: give a class one page with all its quizzes, at an address that stays the same. Free and Plus have one class, Pro has no limit.
+- **Classes and Waypoint**: let a class follow a course of your study plan, and its quizzes show their week and topic. When you publish the course as a template, the due dates show in the study plans of students who follow it. In Primer, they find your quizzes under the course's topics.
+- **Next year's class**: start a new class from an earlier one. It gets the same quizzes, not shared yet and without dates.
+- **Keep what you missed**: after a teacher's quiz, keep the questions you missed as cards, and **Review** brings them back.
 - **App list**: Primer's icon at the top left opens a list of the Scholarkit home and all six apps, so you can go from one to another.
 - **Help**: **Source code on GitHub** in the Help menu opens the app's public repository, where you can report a bug, suggest an idea or read the code.
 - **Practice**: exam rehearsals and quick checks no longer fail with an error while the assistant writes them.

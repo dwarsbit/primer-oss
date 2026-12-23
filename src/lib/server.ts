@@ -20,6 +20,46 @@ import type {
   QuizMasterPlanRequest,
   QuizMasterPlanResponse,
   PrimerJob,
+  Assignment,
+  AssignmentChange,
+  AssignmentFile,
+  AssignmentRequest,
+  AssignmentsResponse,
+  AssignmentSummary,
+  AskedAnswer,
+  AskedItem,
+  AskedResult,
+  ClassStudentsResponse,
+  ClassWorkResponse,
+  CourseWork,
+  CourseWorkResponse,
+  GradeWorkRequest,
+  GradingWork,
+  ListStudentsRequest,
+  PrimerClass,
+  PrimerClassChange,
+  PrimerClassRequest,
+  PrimerClassesResponse,
+  PrimerClassResponse,
+  QuizAttempt,
+  QuizDraftsRequest,
+  QuizDraftsResponse,
+  QuizMaterialResponse,
+  QuizPictureResponse,
+  QuizPreviewResponse,
+  QuizShare,
+  QuizShareChange,
+  QuizShareRequest,
+  QuizSharesResponse,
+  QuizStudentsResponse,
+  QuizTotalsResponse,
+  StudentAnswersResponse,
+  TeacherQuiz,
+  TeacherQuizChange,
+  TeacherQuizRequest,
+  TeacherQuizSummary,
+  TeacherQuizzesResponse,
+  ToGradeResponse,
 } from "@scholarkit/contracts";
 import { PRIMER_JOB_WAIT_SECONDS } from "@scholarkit/contracts";
 import {
@@ -135,6 +175,23 @@ export class PrimerServer extends AccountServer implements QuizServer {
     return this.written("/api/primer/quiz-master/plan", request);
   }
 
+  /** Questions drafted for a teacher's quiz from their notes and readings: Plus and Pro. */
+  quizDrafts(request: QuizDraftsRequest): Promise<QuizDraftsResponse> {
+    return this.written("/api/primer/quiz-drafts", request);
+  }
+
+  /** The pages of a Cursive project, or the readings of a binder. */
+  material(project: string): Promise<QuizMaterialResponse> {
+    return this.call("GET", `/api/primer/material/${encodeURIComponent(project)}`);
+  }
+
+  /** The account's projects in another app. */
+  async projectsIn(app: "cursive" | "binder"): Promise<ServerProject[]> {
+    return (
+      await this.call<{ projects: ServerProject[] }>("GET", `/api/projects?app=${app}`)
+    ).projects;
+  }
+
   /**
    * A quiz the server writes as a job: writing one can take longer than a proxy lets a request
    * run, so the server answers at once and is asked about it until the quiz is written.
@@ -160,6 +217,270 @@ export class PrimerServer extends AccountServer implements QuizServer {
       }
     }
     return answer;
+  }
+
+  /** The quizzes the account wrote, the one changed last first. */
+  async quizzes(): Promise<TeacherQuizSummary[]> {
+    return (await this.call<TeacherQuizzesResponse>("GET", "/api/primer/quizzes"))
+      .quizzes;
+  }
+
+  newQuiz(request: TeacherQuizRequest): Promise<TeacherQuiz> {
+    return this.call("POST", "/api/primer/quizzes", { json: request });
+  }
+
+  quizDraft(id: string): Promise<TeacherQuiz> {
+    return this.call("GET", `/api/primer/quizzes/${encodeURIComponent(id)}`);
+  }
+
+  changeQuiz(id: string, change: TeacherQuizChange): Promise<TeacherQuiz> {
+    return this.call("PATCH", `/api/primer/quizzes/${encodeURIComponent(id)}`, {
+      json: change,
+    });
+  }
+
+  async removeQuiz(id: string): Promise<void> {
+    await this.call("DELETE", `/api/primer/quizzes/${encodeURIComponent(id)}`);
+  }
+
+  /** The draft as students get it, without the answers. */
+  async quizPreview(id: string): Promise<AskedItem[]> {
+    return (
+      await this.call<QuizPreviewResponse>(
+        "GET",
+        `/api/primer/quizzes/${encodeURIComponent(id)}/preview`,
+      )
+    ).items;
+  }
+
+  /** Marks an answer to the draft; nothing is kept. */
+  async markPreview(
+    id: string,
+    question: string,
+    answer: AskedAnswer,
+  ): Promise<AskedResult> {
+    return (
+      await this.call<{ result: AskedResult }>(
+        "POST",
+        `/api/primer/quizzes/${encodeURIComponent(id)}/preview`,
+        { json: { id: question, answer } },
+      )
+    ).result;
+  }
+
+  /** The draft as it is now becomes what students get, everywhere the quiz is shared. */
+  publishQuiz(id: string, revision: number): Promise<TeacherQuiz> {
+    return this.call("POST", `/api/primer/quizzes/${encodeURIComponent(id)}/publish`, {
+      json: { revision },
+    });
+  }
+
+  /** How first tries went, over every student or those of one share. */
+  quizTotals(id: string, share: string | null): Promise<QuizTotalsResponse> {
+    return this.call(
+      "GET",
+      `/api/primer/quizzes/${encodeURIComponent(id)}/totals${
+        share ? `?${new URLSearchParams({ share }).toString()}` : ""
+      }`,
+    );
+  }
+
+  /** Who a quiz is shared with. */
+  async quizShares(id: string): Promise<QuizShare[]> {
+    return (
+      await this.call<QuizSharesResponse>(
+        "GET",
+        `/api/primer/quizzes/${encodeURIComponent(id)}/shares`,
+      )
+    ).shares;
+  }
+
+  shareQuiz(id: string, request: QuizShareRequest): Promise<QuizShare> {
+    return this.call("POST", `/api/primer/quizzes/${encodeURIComponent(id)}/shares`, {
+      json: request,
+    });
+  }
+
+  changeShare(id: string, change: QuizShareChange): Promise<QuizShare> {
+    return this.call("PATCH", `/api/primer/quiz-shares/${encodeURIComponent(id)}`, {
+      json: change,
+    });
+  }
+
+  /** Takes a share back with what students answered there. */
+  async removeShare(id: string): Promise<void> {
+    await this.call("DELETE", `/api/primer/quiz-shares/${encodeURIComponent(id)}`);
+  }
+
+  classes(): Promise<PrimerClassesResponse> {
+    return this.call("GET", "/api/primer/classes");
+  }
+
+  classWork(id: string): Promise<PrimerClassResponse> {
+    return this.call("GET", `/api/primer/classes/${encodeURIComponent(id)}`);
+  }
+
+  newClass(request: PrimerClassRequest): Promise<PrimerClass> {
+    return this.call("POST", "/api/primer/classes", { json: request });
+  }
+
+  changeClass(id: string, change: PrimerClassChange): Promise<PrimerClass> {
+    return this.call("PATCH", `/api/primer/classes/${encodeURIComponent(id)}`, {
+      json: change,
+    });
+  }
+
+  /** Every student of a class, and how each quiz went. */
+  classStudents(id: string): Promise<ClassStudentsResponse> {
+    return this.call("GET", `/api/primer/classes/${encodeURIComponent(id)}/students`);
+  }
+
+  /** Puts students on a class's list. They get no email. */
+  listStudents(
+    id: string,
+    students: ListStudentsRequest["students"],
+  ): Promise<ClassStudentsResponse> {
+    return this.call("POST", `/api/primer/classes/${encodeURIComponent(id)}/students`, {
+      json: { students },
+    });
+  }
+
+  /** Takes a student out of a class, with what they answered there. */
+  async removeStudent(id: string, student: string): Promise<void> {
+    await this.call(
+      "DELETE",
+      `/api/primer/classes/${encodeURIComponent(id)}/students/${encodeURIComponent(student)}`,
+    );
+  }
+
+  /** How each student did on a quiz that asks for a student account. */
+  quizStudents(id: string, share: string | null): Promise<QuizStudentsResponse> {
+    return this.call(
+      "GET",
+      `/api/primer/quizzes/${encodeURIComponent(id)}/students${share ? `?${new URLSearchParams({ share })}` : ""}`,
+    );
+  }
+
+  /** What a student answered: their best try, or another by its place. */
+  studentAnswers(
+    share: string,
+    student: string,
+    attempt: number | null,
+  ): Promise<StudentAnswersResponse> {
+    return this.call(
+      "GET",
+      `/api/primer/quiz-shares/${encodeURIComponent(share)}/students/${encodeURIComponent(student)}${attempt === null ? "" : `?try=${attempt}`}`,
+    );
+  }
+
+  /** What a teacher's classes were given for a course of a template: "@sam/statistics". */
+  async courseWork(template: string, course: string): Promise<CourseWork[]> {
+    return (
+      await this.call<CourseWorkResponse>(
+        "GET",
+        `/api/primer/course-work?${new URLSearchParams({ template, course })}`,
+      )
+    ).work;
+  }
+
+  async removeClass(id: string): Promise<void> {
+    await this.call("DELETE", `/api/primer/classes/${encodeURIComponent(id)}`);
+  }
+
+  async assignments(): Promise<AssignmentSummary[]> {
+    return (await this.call<AssignmentsResponse>("GET", "/api/primer/assignments"))
+      .assignments;
+  }
+
+  newAssignment(request: AssignmentRequest): Promise<Assignment> {
+    return this.call("POST", "/api/primer/assignments", { json: request });
+  }
+
+  assignment(id: string): Promise<Assignment> {
+    return this.call("GET", `/api/primer/assignments/${encodeURIComponent(id)}`);
+  }
+
+  changeAssignment(id: string, change: AssignmentChange): Promise<Assignment> {
+    return this.call("PATCH", `/api/primer/assignments/${encodeURIComponent(id)}`, {
+      json: change,
+    });
+  }
+
+  async removeAssignment(id: string): Promise<void> {
+    await this.call("DELETE", `/api/primer/assignments/${encodeURIComponent(id)}`);
+  }
+
+  /** The draft as it is now becomes what students get, in every class that has it. */
+  publishAssignment(id: string, revision: number): Promise<Assignment> {
+    return this.call(
+      "POST",
+      `/api/primer/assignments/${encodeURIComponent(id)}/publish`,
+      { json: { revision } },
+    );
+  }
+
+  /** Uploads a file that comes with an assignment. */
+  async addAssignmentFile(id: string, file: File): Promise<AssignmentFile> {
+    return this.call(
+      "POST",
+      `/api/primer/assignments/${encodeURIComponent(id)}/files?${new URLSearchParams({ name: file.name })}`,
+      {
+        bytes: new Uint8Array(await file.arrayBuffer()),
+        type: file.type || undefined,
+      },
+    );
+  }
+
+  /** Every assignment a class has, and how much waits for a grade. */
+  toGrade(): Promise<ToGradeResponse> {
+    return this.call("GET", "/api/primer/to-grade");
+  }
+
+  /** Everyone in the class of a share, with how far their work is. */
+  handedIn(share: string): Promise<ClassWorkResponse> {
+    return this.call(
+      "GET",
+      `/api/primer/quiz-shares/${encodeURIComponent(share)}/work`,
+    );
+  }
+
+  studentWork(share: string, student: string): Promise<GradingWork> {
+    return this.call(
+      "GET",
+      `/api/primer/quiz-shares/${encodeURIComponent(share)}/work/${encodeURIComponent(student)}`,
+    );
+  }
+
+  /** Keeps the points and feedback, and with `giveBack` shows them to the student. */
+  gradeWork(
+    share: string,
+    student: string,
+    grade: GradeWorkRequest,
+  ): Promise<GradingWork> {
+    return this.call(
+      "PUT",
+      `/api/primer/quiz-shares/${encodeURIComponent(share)}/work/${encodeURIComponent(student)}`,
+      { json: grade },
+    );
+  }
+
+  /** A try at a teacher's quiz, by the id only its student has. */
+  quizTry(id: string): Promise<QuizAttempt> {
+    return this.call("GET", `/api/primer/quiz-attempts/${encodeURIComponent(id)}`);
+  }
+
+  /** Uploads a picture for a quiz; gives its id. */
+  async addQuizPicture(id: string, file: File): Promise<string> {
+    return (
+      await this.call<QuizPictureResponse>(
+        "POST",
+        `/api/primer/quizzes/${encodeURIComponent(id)}/pictures`,
+        {
+          bytes: new Uint8Array(await file.arrayBuffer()),
+          type: file.type || undefined,
+        },
+      )
+    ).id;
   }
 
   quizMasterAnswer(

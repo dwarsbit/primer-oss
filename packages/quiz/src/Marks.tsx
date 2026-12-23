@@ -1,5 +1,11 @@
-import type { QuizMasterQuestion, QuizMasterResult } from "@scholarkit/contracts";
-import { t } from "@scholarkit/i18n";
+import type {
+  AskedKey,
+  AskedQuestion,
+  QuizMasterKey,
+  QuizMasterQuestion,
+  QuizMasterResult,
+} from "@scholarkit/contracts";
+import { formatList, t, tn } from "@scholarkit/i18n";
 import { Check, CircleDot, X } from "lucide-react";
 import { Tex, TextWithMath } from "./Tex";
 
@@ -9,25 +15,63 @@ const VERDICT = {
   wrong: { icon: X, word: () => t("Not quite") },
 };
 
+/** Right, partly right or not quite, over how an answer was marked. */
+export function Verdict({ verdict }: { verdict: keyof typeof VERDICT }) {
+  const { icon: Icon, word } = VERDICT[verdict];
+  return (
+    <div className="sk-quiz-marks-title">
+      <Icon size={16} aria-hidden />
+      {word()}
+    </div>
+  );
+}
+
+/** A marking point, and whether the answer made it. */
+export function Point({ point, met }: { point: string; met: boolean }) {
+  return (
+    <li data-met={met}>
+      {met ? (
+        <Check size={14} aria-label={t("Made")} />
+      ) : (
+        <X size={14} aria-label={t("Missing")} />
+      )}
+      <span>
+        <TextWithMath text={point} />
+      </span>
+    </li>
+  );
+}
+
 /** The right answer, in words, where the answer itself doesn't show it. */
 export function RightAnswer({
   question,
   result,
 }: {
-  question: QuizMasterQuestion;
-  result: QuizMasterResult;
+  question: QuizMasterQuestion | AskedQuestion;
+  result: { key: QuizMasterKey | AskedKey };
 }) {
   const key = result.key;
-  if (key.kind === "number")
+  if (key.kind === "number") {
+    // A number without a unit has no space after it.
+    const value = key.unit
+      ? t("{value} {unit}", { value: key.value, unit: key.unit })
+      : String(key.value);
     return (
       <p className="sk-quiz-answer">
         {key.tolerance > 0
-          ? t("The answer: {value} {unit}, give or take {tolerance}.", {
-              value: key.value,
-              unit: key.unit,
+          ? t("The answer: {value}, give or take {tolerance}.", {
+              value,
               tolerance: key.tolerance,
             })
-          : t("The answer: {value} {unit}.", { value: key.value, unit: key.unit })}
+          : t("The answer: {value}.", { value })}
+      </p>
+    );
+  }
+  if (key.kind === "blanks")
+    return (
+      <p className="sk-quiz-answer">
+        {tn(key.answers.length, "The answer:", "The answers:")}{" "}
+        <TextWithMath text={formatList(key.answers.map(([first]) => first ?? ""))} />
       </p>
     );
   if (key.kind === "equation")
@@ -37,7 +81,8 @@ export function RightAnswer({
       </p>
     );
   if (key.kind === "short" || key.kind === "sketch")
-    return (
+    // A teacher may give the marking points alone.
+    return !key.text.trim() ? null : (
       <p className="sk-quiz-answer">
         {t("A good answer:")} <TextWithMath text={key.text} />
       </p>
@@ -99,15 +144,11 @@ export function Marks({
   /** False while a second try is still open: the right answer would give it away. */
   showAnswer?: boolean;
 }) {
-  const { icon: Icon, word } = VERDICT[result.verdict];
   const pointsShown =
     result.points.length > 1 || question.kind === "short" || question.kind === "sketch";
   return (
     <div className="sk-quiz-marks" data-verdict={result.verdict} role="status">
-      <div className="sk-quiz-marks-title">
-        <Icon size={16} aria-hidden />
-        {word()}
-      </div>
+      <Verdict verdict={result.verdict} />
       {result.note && (
         <p>
           <TextWithMath text={result.note} />
@@ -116,16 +157,7 @@ export function Marks({
       {pointsShown && (
         <ul className="sk-quiz-points">
           {result.points.map((one, n) => (
-            <li key={n} data-met={one.met}>
-              {one.met ? (
-                <Check size={14} aria-label={t("Made")} />
-              ) : (
-                <X size={14} aria-label={t("Missing")} />
-              )}
-              <span>
-                <TextWithMath text={one.point} />
-              </span>
-            </li>
+            <Point key={n} point={one.point} met={one.met} />
           ))}
         </ul>
       )}

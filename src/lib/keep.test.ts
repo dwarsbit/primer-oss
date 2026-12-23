@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { QuizMasterQuestion, QuizMasterResult } from "@scholarkit/contracts";
-import { masterCard } from "./keep";
+import type {
+  AskedResult,
+  QuizAttempt,
+  QuizMasterQuestion,
+  QuizMasterResult,
+} from "@scholarkit/contracts";
+import { masterCard, missedCards } from "./keep";
 import type { QuizCandidate } from "./quiz";
 
 const base = {
@@ -81,5 +86,93 @@ describe("keep as a card", () => {
     expect(
       masterCard(label, result({ kind: "label", placed: [0, 1] }), [[]], null),
     ).toBeNull();
+  });
+});
+
+describe("what a student missed in a teacher's quiz", () => {
+  const base = { picture: null, hint: "" };
+  const result = (key: AskedResult["key"], over: Partial<AskedResult> = {}) => ({
+    verdict: "wrong" as const,
+    self: false,
+    points: [],
+    met: null,
+    gaps: [],
+    notes: [],
+    solution: "",
+    key,
+    ...over,
+  });
+  const attempt: QuizAttempt = {
+    id: "t1",
+    quiz: { id: "q", title: "ANOVA by hand", description: "", by: "Sam Jansen" },
+    version: 1,
+    reveal: "each",
+    due: null,
+    finished: true,
+    items: [
+      {
+        ...base,
+        id: "a",
+        kind: "choice",
+        prompt: "Which?",
+        choices: ["Linearity", "Equal variance"],
+        multiple: false,
+      },
+      {
+        id: "case",
+        kind: "exercise",
+        title: "",
+        text: "Three groups of ten.",
+        picture: null,
+        parts: [
+          { ...base, id: "b", kind: "blanks", prompt: "", parts: ["F is ", "."] },
+          { ...base, id: "c", kind: "number", prompt: "How many?", unit: "" },
+        ],
+      },
+      {
+        ...base,
+        id: "d",
+        kind: "short",
+        prompt: "What does it show?",
+        picture: { id: "0".repeat(32), alt: "" },
+      },
+    ],
+    answers: [
+      {
+        id: "a",
+        answer: { kind: "choice", picked: [0] },
+        result: result({ kind: "choice", picked: [1] }, { solution: "It fans out." }),
+      },
+      {
+        id: "b",
+        answer: { kind: "blanks", given: ["6"] },
+        result: result({ kind: "blanks", answers: [["7", "7.0"]] }),
+      },
+      {
+        id: "c",
+        answer: { kind: "number", value: 3 },
+        result: result(
+          { kind: "number", value: 3, unit: "", tolerance: 0 },
+          { verdict: "right" },
+        ),
+      },
+      {
+        id: "d",
+        answer: { kind: "short", text: "No idea" },
+        result: result({ kind: "short", text: "A fan" }),
+      },
+    ],
+  };
+
+  it("becomes cards, without what was right or needs a picture", () => {
+    const { cards, left } = missedCards(attempt);
+    expect(left).toBe(1);
+    expect(cards.map(({ front, back }) => [front, back])).toEqual([
+      ["Which?\n\n• Linearity\n• Equal variance", "Equal variance\n\nIt fans out."],
+      ["Three groups of ten.\n\nF is ___.", "F is 7."],
+    ]);
+    expect(cards[0]!.source).toMatchObject({
+      label: "ANOVA by hand, a quiz by Sam Jansen",
+    });
   });
 });

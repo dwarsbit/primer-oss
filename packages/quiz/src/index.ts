@@ -1,9 +1,29 @@
 export { answerOf, emptyDraft, parseNumber, type Draft } from "./answers";
+export {
+  ASKED_KINDS,
+  askedAnswerOf,
+  askedDraftOf,
+  emptyAskedDraft,
+  partLetter,
+  type AskedDraft,
+} from "./asked-answers";
+export { AskedInput, AskedMarks, Picture, PictureAddress } from "./Asked";
+export {
+  AssignmentTask,
+  CriteriaTable,
+  FileChip,
+  fileSize,
+  pointsText,
+  TypedText,
+} from "./Assignment";
 export { Diagram } from "./Diagram";
 export { Graph } from "./Graph";
 export { KIND_ORDER, KINDS } from "./kinds";
 export { Marks, RightAnswer } from "./Marks";
 export { AnswerInput, Hint, QuestionKind, QuestionPrompt } from "./Question";
+export { Equation } from "./questions/Equation";
+export { QuizAnswers, QuizRun, type RunAnswer } from "./Run";
 export { Quote, Show } from "./Show";
+export { arrayMove, SortableRows, useSortableRow } from "./Sortable";
 export { BOARD, type Stroke } from "./sketch";
-export { Tex, TextWithMath } from "./Tex";
+export { splitMath, Tex, TextWithMath } from "./Tex";

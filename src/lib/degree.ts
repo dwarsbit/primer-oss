@@ -73,6 +73,29 @@ function usePages(id: string | null, connect: Connect) {
   return { pages, problem, doc };
 }
 
+/** A course with the year it is in. */
+export type YearCourse = { year: Year; course: Course };
+
+/** Every course of a study plan, the newest year first; for linking a class to one. */
+export function useAllCourses(
+  id: string | null,
+  connect: Connect = connectToServer,
+): { state: "loading" | "failed" | "open"; courses: YearCourse[] } {
+  const { pages, problem, doc } = usePages(id, connect);
+  return useMemo(() => {
+    if (problem) return { state: "failed", courses: [] };
+    if (!pages || !doc) return { state: "loading", courses: [] };
+    return {
+      state: "open",
+      courses: yearsOf(pages)
+        .sort((a, b) => b.starts.localeCompare(a.starts))
+        .flatMap((year) =>
+          coursesOf(pages, year.folder).map((course) => ({ year, course })),
+        ),
+    };
+  }, [pages, problem, doc]);
+}
+
 export function useWaypointDegree(
   id: string | null,
   today: Day = dayOf(new Date()),

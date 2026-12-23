@@ -12,6 +12,17 @@ export const quizOffer = (): UpgradeOffer => ({
   replaces: "study",
 });
 
+/** What the upgrade dialog says for a second class. */
+export const classesOffer = (): UpgradeOffer => ({
+  plan: "pro",
+  feature: t("Classes"),
+  title: t("Get more classes with Pro"),
+  sentence: t(
+    "Your plan has room for one class. With Pro, make one for every course and group you teach. Quizzes stay free.",
+  ),
+  highlight: t("As many classes as you teach"),
+});
+
 /** What the upgrade dialog says for Draft cards from my notes. */
 export const draftOffer = (): UpgradeOffer => ({
   plan: "plus",
@@ -20,4 +31,14 @@ export const draftOffer = (): UpgradeOffer => ({
     "Primer drafts cards on a topic from your lecture notes and readings, and you check every card before it's kept. Writing and reviewing cards stays free.",
   ),
   highlight: t("Cards drafted from your notes and readings"),
+});
+
+/** What the upgrade dialog says for Draft questions in a teacher's quiz. */
+export const draftQuestionsOffer = (): UpgradeOffer => ({
+  plan: "plus",
+  feature: t("Draft questions"),
+  sentence: t(
+    "Primer drafts questions from your own notes and readings, each with the passage it rests on. Only the ones you keep go in the quiz. Writing and sharing quizzes stays free.",
+  ),
+  highlight: t("Questions drafted from your notes and readings"),
 });

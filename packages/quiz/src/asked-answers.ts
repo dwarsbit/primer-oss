@@ -1,0 +1,73 @@
+import type { AskedAnswer, AskedQuestion } from "@scholarkit/contracts";
+import { msg } from "@scholarkit/i18n";
+import { NotebookPen, Space, type LucideIcon } from "lucide-react";
+import { parseNumber } from "./answers";
+import { KINDS } from "./kinds";
+
+/** The kinds in a teacher's quiz, with exercises: names (translate with `t()`) and icons. */
+export const ASKED_KINDS: Record<
+  AskedQuestion["kind"] | "exercise",
+  { label: string; icon: LucideIcon }
+> = {
+  choice: KINDS.choice,
+  short: KINDS.short,
+  blanks: { label: msg("Fill in the blanks"), icon: Space },
+  number: KINDS.number,
+  equation: KINDS.equation,
+  order: KINDS.order,
+  match: KINDS.match,
+  exercise: { label: msg("Exercise"), icon: NotebookPen },
+};
+
+/** An answer to a teacher's question as the student is giving it: a number as typed. */
+export type AskedDraft =
+  Exclude<AskedAnswer, { kind: "number" }> | { kind: "number"; text: string };
+
+/** A question's answer before the student has done anything. */
+export function emptyAskedDraft(question: AskedQuestion): AskedDraft {
+  switch (question.kind) {
+    case "choice":
+      return { kind: "choice", picked: [] };
+    case "short":
+      return { kind: "short", text: "" };
+    case "blanks":
+      return { kind: "blanks", given: question.parts.slice(1).map(() => "") };
+    case "number":
+      return { kind: "number", text: "" };
+    case "equation":
+      return { kind: "equation", latex: "" };
+    case "order":
+      return { kind: "order", order: question.items.map((_, n) => n) };
+    case "match":
+      return { kind: "match", matched: question.left.map(() => null) };
+  }
+}
+
+/** An answer given before, to show or change it. */
+export const askedDraftOf = (answer: AskedAnswer): AskedDraft =>
+  answer.kind === "number" ? { kind: "number", text: String(answer.value) } : answer;
+
+/** The answer to send, or null while the draft isn't one yet. */
+export function askedAnswerOf(draft: AskedDraft): AskedAnswer | null {
+  switch (draft.kind) {
+    case "choice":
+      return draft.picked.length ? draft : null;
+    case "short":
+      return draft.text.trim() ? { kind: "short", text: draft.text.trim() } : null;
+    case "blanks":
+      return draft.given.some((one) => one.trim()) ? draft : null;
+    case "number": {
+      const value = parseNumber(draft.text);
+      return value === null ? null : { kind: "number", value };
+    }
+    case "equation":
+      return draft.latex.trim() ? draft : null;
+    case "order":
+      return draft;
+    case "match":
+      return draft.matched.some((one) => one !== null) ? draft : null;
+  }
+}
+
+/** The letter of an exercise's part: a, b, c… */
+export const partLetter = (n: number) => String.fromCharCode(97 + n);
