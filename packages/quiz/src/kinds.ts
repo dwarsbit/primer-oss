@@ -1,14 +1,20 @@
-import type { QuizKind } from "@scholarkit/contracts";
-import { msg } from "@scholarkit/i18n";
+import type { LanguageForm, QuizKind } from "@scholarkit/contracts";
+import { msg, t } from "@scholarkit/i18n";
 import {
+  FunctionSquare,
   GitFork,
   Hash,
   ListChecks,
   ListOrdered,
+  ListTree,
   PenLine,
+  Regex,
+  SearchX,
   Shuffle,
   Sigma,
+  Table2,
   TextCursorInput,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 
@@ -22,6 +28,12 @@ export const KINDS: Record<QuizKind, { label: string; icon: LucideIcon }> = {
   order: { label: msg("Put in order"), icon: ListOrdered },
   match: { label: msg("Match"), icon: Shuffle },
   short: { label: msg("Short answer"), icon: TextCursorInput },
+  automaton: { label: msg("Automaton"), icon: Workflow },
+  language: { label: msg("Expression, grammar or word"), icon: Regex },
+  table: { label: msg("Truth table"), icon: Table2 },
+  proof: { label: msg("Proof"), icon: ListTree },
+  counterexample: { label: msg("Counterexample"), icon: SearchX },
+  symbols: { label: msg("Sentence in symbols"), icon: FunctionSquare },
 };
 
 /** The order the kinds are offered in. */
@@ -34,4 +46,21 @@ export const KIND_ORDER: QuizKind[] = [
   "label",
   "order",
   "match",
+  "automaton",
+  "language",
+  "table",
+  "proof",
+  "counterexample",
+  "symbols",
 ];
+
+/** What a question is called where it is asked: an expression to write has a name of its own. */
+export function kindLabel(question: { kind: QuizKind; form?: LanguageForm }): string {
+  if (question.kind === "language" && question.form)
+    return {
+      expression: t("Regular expression"),
+      grammar: t("Grammar"),
+      word: t("Word"),
+    }[question.form];
+  return t(KINDS[question.kind].label);
+}

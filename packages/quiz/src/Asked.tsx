@@ -1,10 +1,15 @@
-import type { AskedQuestion, AskedResult, QuizPicture } from "@scholarkit/contracts";
-import { quizPicturePath } from "@scholarkit/contracts";
+import {
+  isWorked,
+  quizPicturePath,
+  type AskedQuestion,
+  type AskedResult,
+  type QuizPicture,
+} from "@scholarkit/contracts";
 import { t } from "@scholarkit/i18n";
 import { Check } from "lucide-react";
 import { createContext, useContext, useState } from "react";
 import type { AskedDraft } from "./asked-answers";
-import { Point, RightAnswer, Verdict } from "./Marks";
+import { Found, Point, RightAnswer, Verdict } from "./Marks";
 import { Blanks } from "./questions/Blanks";
 import { Choice } from "./questions/Choice";
 import { Equation } from "./questions/Equation";
@@ -13,6 +18,7 @@ import { NumberAnswer } from "./questions/Number";
 import { Order } from "./questions/Order";
 import { Short } from "./questions/Short";
 import { TextWithMath } from "./Tex";
+import { WorkedInput } from "./worked/Worked";
 
 /** Where a picture is by its id. A page on another host than the API gives its own address. */
 export const PictureAddress = createContext<(id: string) => string>(quizPicturePath);
@@ -42,6 +48,17 @@ export function AskedInput({
   result?: AskedResult | null;
 }) {
   const key = result?.key;
+  if (isWorked(question) && isWorked(draft))
+    return (
+      <WorkedInput
+        question={question}
+        draft={draft}
+        onChange={onChange}
+        disabled={disabled}
+        found={result?.found}
+        marked={Boolean(result)}
+      />
+    );
   if (question.kind === "choice" && draft.kind === "choice")
     return (
       <Choice
@@ -124,11 +141,14 @@ export function AskedMarks({
   result,
   onMet,
   busy,
+  earlier,
 }: {
   question: AskedQuestion;
   result: AskedResult;
   onMet?: (met: boolean[]) => void;
   busy?: boolean;
+  /** The letter of the part it follows, in an exercise. */
+  earlier?: string;
 }) {
   if (result.verdict === null)
     return onMet ? (
@@ -144,7 +164,10 @@ export function AskedMarks({
   const { met } = result;
   return (
     <div className="sk-quiz-marks" data-verdict={result.verdict} role="status">
-      <Verdict verdict={result.verdict} />
+      <Verdict verdict={result.verdict} found={result.self ? null : result.found} />
+      {!result.self && (
+        <Found question={question} found={result.found} earlier={earlier} />
+      )}
       {result.notes.map(({ choice, note }) => (
         <p key={choice}>
           <TextWithMath text={note} />
@@ -187,6 +210,7 @@ function Compare({
   return (
     <div className="sk-quiz-compare">
       <p className="sk-quiz-compare-title">{t("Compare your answer")}</p>
+      <Found question={question} found={result.found} />
       <RightAnswer question={question} result={result} />
       {result.solution && (
         <p className="sk-quiz-why">

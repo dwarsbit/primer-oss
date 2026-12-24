@@ -15,6 +15,7 @@ const base = {
   show: [],
   point: "Assumptions",
   hint: null,
+  problem: null,
 };
 const result = (key: QuizMasterResult["key"]): QuizMasterResult => ({
   id: "q1",
@@ -29,6 +30,7 @@ const result = (key: QuizMasterResult["key"]): QuizMasterResult => ({
     page: 312,
     quote: "The residuals have the same variance.",
   },
+  found: null,
 });
 const reading = {
   kind: "reading",
@@ -89,6 +91,45 @@ describe("keep as a card", () => {
   });
 });
 
+describe("a question marked by an engine", () => {
+  const symbols: QuizMasterQuestion = {
+    ...base,
+    kind: "symbols",
+    prompt: "Every student passes.",
+    letters: [
+      { letter: "S(x)", means: "x is a student" },
+      { letter: "P(x)", means: "x passes" },
+    ],
+  };
+
+  it("fits on a card when its answer is a line to remember", () => {
+    const card = masterCard(
+      symbols,
+      result({ kind: "symbols", text: "∀x(S(x) → P(x))" }),
+      [[]],
+      null,
+    );
+    expect(card?.front).toBe(
+      "Every student passes.\n\nS(x): x is a student\nP(x): x passes",
+    );
+    expect(card?.back).toMatch(/^∀x\(S\(x\) → P\(x\)\)/);
+  });
+
+  it("stays off cards when it is work to do again", () => {
+    const proof: QuizMasterQuestion = {
+      ...base,
+      kind: "proof",
+      prompt: "Prove it.",
+      premises: ["P → Q", "P"],
+      conclusion: "Q",
+      off: [],
+    };
+    expect(
+      masterCard(proof, result({ kind: "proof", lines: [] }), [[]], null),
+    ).toBeNull();
+  });
+});
+
 describe("what a student missed in a teacher's quiz", () => {
   const base = { picture: null, hint: "" };
   const result = (key: AskedResult["key"], over: Partial<AskedResult> = {}) => ({
@@ -99,6 +140,7 @@ describe("what a student missed in a teacher's quiz", () => {
     gaps: [],
     notes: [],
     solution: "",
+    found: null,
     key,
     ...over,
   });

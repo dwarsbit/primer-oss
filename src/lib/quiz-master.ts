@@ -44,6 +44,8 @@ export const SUBJECT_LABELS: Record<QuizSubject, string> = {
   economics: msg("Economics and business"),
   law: msg("Law"),
   humanities: msg("Humanities and languages"),
+  computing: msg("Computer science"),
+  logic: msg("Logic and critical thinking"),
   general: msg("Other"),
 };
 
@@ -124,18 +126,52 @@ export const nextLevel = (level: number, verdict: QuizVerdict) =>
     Math.max(1, level + (verdict === "right" ? 1 : verdict === "wrong" ? -1 : 0)),
   );
 
+/** The parts of the problem a question is in, in order; none for a question on its own. */
+export function partsOf(
+  questions: QuizMasterQuestion[],
+  { problem }: QuizMasterQuestion,
+): QuizMasterQuestion[] {
+  if (!problem) return [];
+  return questions
+    .filter((one) => one.problem?.id === problem.id)
+    .sort((a, b) => a.problem!.at - b.problem!.at);
+}
+
+/** The earlier part of its problem that a question builds on. */
+export const followed = (question: QuizMasterQuestion): string | null =>
+  "follows" in question ? question.follows : null;
+
+/** The part of its problem that comes after a question. */
+export function nextPart(
+  questions: QuizMasterQuestion[],
+  question: QuizMasterQuestion,
+): QuizMasterQuestion | null {
+  const parts = partsOf(questions, question);
+  return parts[parts.findIndex(({ id }) => id === question.id) + 1] ?? null;
+}
+
 /**
  * The next practice question: one not asked yet at the level, or the nearest level to it, of
- * another kind than the last where there is one. Null when none is left.
+ * another kind than the last where there is one. A problem that was started goes on with its next
+ * part, and starts only where `room` questions are enough for all of it, unless nothing else is
+ * left. Null when none is left.
  */
 export function nextQuestion(
   questions: QuizMasterQuestion[],
   asked: string[],
   level: number,
+  room = Infinity,
 ): QuizMasterQuestion | null {
-  const left = questions.filter((one) => !asked.includes(one.id));
-  if (left.length === 0) return null;
   const last = questions.find((one) => one.id === asked.at(-1));
+  const part = last && nextPart(questions, last);
+  if (part) return part;
+  const open = questions.filter(
+    (one) =>
+      !asked.includes(one.id) && (partsOf(questions, one)[0]?.id ?? one.id) === one.id,
+  );
+  if (open.length === 0) return null;
+  const fitting = open.filter((one) => partsOf(questions, one).length <= room);
+  const left = fitting.length > 0 ? fitting : open;
   const nearest = Math.min(...left.map((one) => Math.abs(one.level - level)));
   const near = left.filter((one) => Math.abs(one.level - level) === nearest);
   // Below the level before above it, when both are as near.

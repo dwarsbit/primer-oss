@@ -111,6 +111,9 @@ body {
   display: grid;
   gap: 20px;
 }
+.demo[data-wide] {
+  max-width: 1200px;
+}
 .demo-head {
   display: flex;
   align-items: center;

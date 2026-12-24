@@ -7,9 +7,9 @@ import type {
   TeacherExercise,
   TeacherQuestion,
 } from "@scholarkit/contracts";
-import { quizBlanks } from "@scholarkit/contracts";
+import { isWorked, quizBlanks } from "@scholarkit/contracts";
 import { formatNumber, tn } from "@scholarkit/i18n";
-import { partLetter } from "@scholarkit/quiz";
+import { partLetter, saysWords } from "@scholarkit/quiz";
 import { itemTitle } from "./quiz-edit";
 
 export type ResultRow = {
@@ -101,6 +101,19 @@ function commonText(
   if (question.kind === "equation" && answer.kind === "equation")
     return tn(count, "One wrote {answer}", "{count} wrote {answer}", {
       answer: `$${answer.latex}$`,
+    });
+  // Students with versions of their own didn't answer the same question.
+  if (isWorked(question) && question.versions.to.length) return "";
+  if (
+    (question.kind === "language" && answer.kind === "language") ||
+    (question.kind === "symbols" && answer.kind === "symbols")
+  )
+    return tn(count, "One wrote {answer}", "{count} wrote {answer}", {
+      answer: answer.text.trim() || "ε",
+    });
+  if (question.kind === "table" && answer.kind === "table" && answer.says)
+    return tn(count, "One filled in: {answer}", "{count} filled in: {answer}", {
+      answer: saysWords(answer.says),
     });
   if (question.kind === "blanks" && answer.kind === "blanks") {
     const { gaps } = quizBlanks(question.text);

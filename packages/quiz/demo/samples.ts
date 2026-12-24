@@ -1,16 +1,85 @@
 // A quiz of every kind, as the quiz master's API sends it, with the marks it would give.
 
 import type {
+  AskedItem,
+  DrawnAutomaton,
   QuizMasterQuestion,
   QuizMasterResult,
   QuizShow,
 } from "@scholarkit/contracts";
 
-const base = { level: 1, part: 0, show: [] as QuizShow[], hint: null as string | null };
+const base = {
+  level: 1,
+  part: 0,
+  show: [] as QuizShow[],
+  hint: null as string | null,
+  problem: null,
+};
+
+const ends01: DrawnAutomaton = {
+  states: [
+    { id: "s0", name: "q0", x: 0, y: 0, accept: false },
+    { id: "s1", name: "q1", x: 140, y: 0, accept: false },
+    { id: "s2", name: "q2", x: 280, y: 0, accept: true },
+  ],
+  start: "s0",
+  transitions: [
+    { from: "s0", to: "s1", read: "0" },
+    { from: "s0", to: "s0", read: "1" },
+    { from: "s1", to: "s1", read: "0" },
+    { from: "s1", to: "s2", read: "1" },
+    { from: "s2", to: "s1", read: "0" },
+    { from: "s2", to: "s0", read: "1" },
+  ],
+};
+
+const asked = { picture: null, hint: "", solution: "" };
+/** A problem in parts, as a teacher's quiz has it. */
+export const PROBLEM: AskedItem[] = [
+  {
+    id: "e1",
+    kind: "exercise",
+    title: "A turnstile",
+    text: "A turnstile reads coins (c) and pushes (p). It opens for one push after each coin. A day is in order when every push came right after a coin.",
+    picture: null,
+    parts: [
+      {
+        ...asked,
+        id: "a",
+        kind: "automaton",
+        prompt: "Draw an automaton that accepts the days in order.",
+        symbols: ["c", "p"],
+        given: null,
+        deterministic: true,
+        fewest: false,
+        follows: null,
+      },
+      {
+        ...asked,
+        id: "b",
+        kind: "language",
+        prompt: "Write a regular expression for your automaton.",
+        hint: "Start with what can come before the first coin.",
+        symbols: ["c", "p"],
+        given: null,
+        form: "expression",
+        least: 0,
+        follows: "a",
+      },
+      {
+        ...asked,
+        id: "c",
+        kind: "short",
+        prompt: "Why can’t the turnstile count its coins?",
+      },
+    ],
+  },
+];
 
 export const SAMPLES: Array<{
   question: QuizMasterQuestion;
-  result: Omit<QuizMasterResult, "id">;
+  result: Omit<QuizMasterResult, "id" | "found"> &
+    Partial<Pick<QuizMasterResult, "found">>;
   topic: string;
 }> = [
   {
@@ -260,6 +329,257 @@ export const SAMPLES: Array<{
       why: "",
       key: { kind: "sketch", text: "An arrow from D back to A, marked minus." },
       from: null,
+    },
+  },
+  {
+    topic: "Finite automata",
+    question: {
+      ...base,
+      id: "w1",
+      kind: "automaton",
+      prompt:
+        "Draw a deterministic automaton for the words over 0 and 1 that end in 01.",
+      point: "Automata from a description",
+      hint: "Remember in each state how much of 01 was just read.",
+      symbols: ["0", "1"],
+      given: null,
+      deterministic: true,
+      fewest: false,
+      follows: null,
+    },
+    result: {
+      verdict: "wrong",
+      points: [],
+      note: "",
+      why: "Each state remembers how much of 01 the word ends in.",
+      key: { kind: "automaton", automaton: ends01, text: null },
+      from: null,
+      found: {
+        followed: false,
+        evidence: {
+          is: "word",
+          word: "011",
+          accepts: true,
+          path: ["q0", "q1", "q2", "q2"],
+        },
+      },
+    },
+  },
+  {
+    topic: "Regular expressions",
+    question: {
+      ...base,
+      id: "w2",
+      kind: "language",
+      prompt: "",
+      point: "From an automaton to an expression",
+      symbols: ["0", "1"],
+      given: { as: "drawing", automaton: ends01 },
+      form: "expression",
+      least: 0,
+      follows: "w1",
+    },
+    result: {
+      verdict: "right",
+      points: [],
+      note: "",
+      why: "",
+      key: { kind: "language", text: "(0|1)*01" },
+      from: null,
+      found: { followed: true, evidence: null },
+    },
+  },
+  {
+    topic: "Grammars",
+    question: {
+      ...base,
+      id: "w3",
+      kind: "language",
+      prompt: "Write a grammar for as many a’s as b’s, the a’s first.",
+      point: "Context-free grammars",
+      symbols: ["a", "b"],
+      given: null,
+      form: "grammar",
+      least: 0,
+      follows: null,
+    },
+    result: {
+      verdict: "wrong",
+      points: [],
+      note: "",
+      why: "",
+      key: { kind: "language", text: "S → a S b | ε" },
+      from: null,
+      found: {
+        followed: false,
+        evidence: { is: "word", word: "", accepts: false, path: null },
+      },
+    },
+  },
+  {
+    topic: "Truth tables",
+    question: {
+      ...base,
+      id: "w4",
+      kind: "table",
+      prompt: "",
+      point: "Validity",
+      mode: "argument",
+      formulas: ["P → Q", "¬P", "¬Q"],
+      letters: ["P", "Q"],
+      columns: ["P → Q", "¬P", "¬Q"],
+    },
+    result: {
+      verdict: "partly",
+      points: [],
+      note: "",
+      why: "In row 3 both premises are true and the conclusion is false.",
+      key: {
+        kind: "table",
+        cells: [
+          [true, false, true, true],
+          [false, false, true, true],
+          [false, true, false, true],
+        ],
+        says: "invalid",
+      },
+      from: null,
+      found: {
+        followed: false,
+        evidence: {
+          is: "cells",
+          wrong: [
+            [0, 1],
+            [2, 2],
+          ],
+          says: false,
+        },
+      },
+    },
+  },
+  {
+    topic: "Natural deduction",
+    question: {
+      ...base,
+      id: "w5",
+      kind: "proof",
+      prompt: "",
+      point: "Proof by cases",
+      premises: ["P ∨ Q", "¬P"],
+      conclusion: "Q",
+      off: [],
+    },
+    result: {
+      verdict: "partly",
+      points: [],
+      note: "",
+      why: "",
+      key: {
+        kind: "proof",
+        lines: [
+          { depth: 1, text: "P", rule: "AS", cites: "" },
+          { depth: 1, text: "⊥", rule: "notE", cites: "2, 3" },
+          { depth: 1, text: "Q", rule: "X", cites: "4" },
+          { depth: 1, text: "Q", rule: "AS", cites: "" },
+          { depth: 0, text: "Q", rule: "orE", cites: "1, 3–5, 6–6" },
+        ],
+      },
+      from: null,
+      found: { followed: false, evidence: { is: "lines", wrong: [3], ends: false } },
+    },
+  },
+  {
+    topic: "Counterexamples",
+    question: {
+      ...base,
+      id: "w6",
+      kind: "counterexample",
+      prompt: "",
+      point: "Validity",
+      premises: ["P → Q", "Q"],
+      conclusion: "P",
+      letters: ["P", "Q"],
+      names: [],
+      predicates: [],
+    },
+    result: {
+      verdict: "partly",
+      points: [],
+      note: "",
+      why: "",
+      key: {
+        kind: "counterexample",
+        world: { size: 1, names: {}, holds: { "P/0": [], "Q/0": [[]] } },
+      },
+      from: null,
+      found: { followed: false, evidence: { is: "premise", premise: 2 } },
+    },
+  },
+  {
+    topic: "Counterexamples",
+    question: {
+      ...base,
+      id: "w7",
+      kind: "counterexample",
+      prompt: "",
+      point: "Order of quantifiers",
+      premises: ["∀x∃yL(x, y)"],
+      conclusion: "∃y∀xL(x, y)",
+      letters: [],
+      names: [],
+      predicates: [{ name: "L", places: 2 }],
+    },
+    result: {
+      verdict: "wrong",
+      points: [],
+      note: "",
+      why: "",
+      key: {
+        kind: "counterexample",
+        world: {
+          size: 2,
+          names: {},
+          holds: {
+            "L/2": [
+              [0, 1],
+              [1, 0],
+            ],
+          },
+        },
+      },
+      from: null,
+      found: { followed: false, evidence: { is: "premise", premise: 1 } },
+    },
+  },
+  {
+    topic: "Sentences in symbols",
+    question: {
+      ...base,
+      id: "w8",
+      kind: "symbols",
+      prompt: "Every student read a book.",
+      point: "Translation",
+      letters: [
+        { letter: "S", means: "… is a student" },
+        { letter: "B", means: "… is a book" },
+        { letter: "R", means: "… read …" },
+      ],
+    },
+    result: {
+      verdict: "wrong",
+      points: [],
+      note: "",
+      why: "",
+      key: { kind: "symbols", text: "∀x(S(x) → ∃y(B(y) ∧ R(x, y)))" },
+      from: null,
+      found: {
+        followed: false,
+        evidence: {
+          is: "case",
+          holds: false,
+          world: { size: 1, names: {}, holds: { "S/1": [], "B/1": [], "R/2": [] } },
+        },
+      },
     },
   },
 ];

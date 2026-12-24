@@ -146,5 +146,15 @@ export function rightAnswer(question: TeacherQuestion): string {
       return question.items.join(" → ");
     case "match":
       return question.pairs.map((pair) => `${pair.left} → ${pair.right}`).join("; ");
+    case "automaton":
+    case "language":
+      return question.language.as === "automaton" ? "" : question.language.text;
+    case "symbols":
+      return question.formula;
+    // Our engines work these out: the question holds no answer.
+    case "table":
+    case "proof":
+    case "counterexample":
+      return "";
   }
 }

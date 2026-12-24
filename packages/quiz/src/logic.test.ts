@@ -13,6 +13,7 @@ const base = {
   show: [],
   point: "",
   hint: null,
+  problem: null,
 };
 
 describe("answers", () => {

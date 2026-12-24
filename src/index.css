@@ -213,6 +213,10 @@ body,
   margin: 0 auto;
   padding: 16px 20px 48px;
 }
+/* A question beside its work takes the room there is. */
+.practice-page:has(.sk-quiz-beside) {
+  width: min(76rem, 100%);
+}
 .meter {
   height: 4px;
   overflow: hidden;
@@ -294,6 +298,10 @@ body,
   border: 1px solid var(--border);
   border-radius: 10px;
 }
+.found-card .sk-quiz-argument {
+  margin: 2px 0 0;
+  font-size: 15px;
+}
 .found-ticked {
   border-color: var(--tint-edge);
 }
@@ -366,6 +374,51 @@ body,
 .found-count button[aria-pressed="true"] {
   background: var(--tint-soft);
   color: var(--tint-foreground);
+}
+
+/* A question that our engines mark */
+.worked-pick {
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+}
+.worked-pick button {
+  height: 24px;
+  padding: 0 10px;
+}
+.worked-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 16px;
+}
+@media (max-width: 760px) {
+  .worked-words {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.quiz-line.worked-letter {
+  flex: none;
+  width: 4rem;
+}
+.worked-tried {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+.worked-tried > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 2px 4px 2px 12px;
+}
+.worked-tried > li + li {
+  border-top: 1px solid var(--border);
+}
+.worked-proof > summary {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  cursor: pointer;
 }
 
 /* Practice and Create, at the top of the sidebar. */

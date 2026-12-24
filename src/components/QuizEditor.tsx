@@ -11,11 +11,11 @@ import {
   X,
 } from "lucide-react";
 import {
+  isWorked,
   PRIMER_QUIZ_MOST_QUESTIONS,
   PRIMER_QUIZ_PICTURE_BYTES,
   questionsOf,
   quizPicturePath,
-  quizProblems,
   teacherQuestionKinds,
   type QuizPicture,
   type TeacherQuestion,
@@ -48,7 +48,10 @@ import {
   removeItem,
   spotOf,
   type Spot,
+  unfinished,
+  type WorkChecks,
 } from "@/lib/quiz-edit";
+import { useWorked } from "@/lib/worked";
 import { Area, ExerciseFields, QuestionFields } from "./QuestionFields";
 
 /** How long a deleted question can be brought back. */
@@ -62,6 +65,10 @@ type Page = {
   /** The one just added. */
   fresh: string | null;
   problems: Map<string, string>;
+  /** What our engines say of the questions they mark. */
+  checks: WorkChecks;
+  /** The kinds that can be added here. */
+  kinds: readonly TeacherQuestionKind[];
   full: boolean;
   onOpen: (id: string | null) => void;
   onChange: (id: string, change: (item: TeacherQuizItem) => TeacherQuizItem) => void;
@@ -77,6 +84,7 @@ type Page = {
  */
 export function QuizEditor({
   content,
+  checks,
   onEdit,
   addPicture,
   shuffle,
@@ -85,6 +93,8 @@ export function QuizEditor({
   onImport,
 }: {
   content: TeacherQuizContent;
+  /** What our engines say of the questions they mark. */
+  checks: WorkChecks;
   onEdit: (change: (content: TeacherQuizContent) => TeacherQuizContent) => void;
   /** Uploads a picture for this quiz; gives its id. */
   addPicture: (file: File) => Promise<string>;
@@ -107,6 +117,7 @@ export function QuizEditor({
     return () => clearTimeout(timer);
   }, [removed]);
 
+  const worked = useWorked();
   const problems = useMemo(() => {
     const kinds = new Map<string, TeacherQuizItem["kind"]>(
       [...content.items, ...questionsOf(content.items)].map((one) => [
@@ -115,17 +126,19 @@ export function QuizEditor({
       ]),
     );
     const found = new Map<string, string>();
-    for (const { id, problem } of quizProblems(content))
+    for (const { id, problem } of unfinished(content, checks))
       if (id && !found.has(id))
         found.set(id, problemText(problem, kinds.get(id) ?? null));
     return found;
-  }, [content]);
+  }, [content, checks]);
 
   const page: Page = {
     content,
     open,
     fresh,
     problems,
+    checks,
+    kinds: teacherQuestionKinds.filter((kind) => worked || !isWorked({ kind })),
     full: questionsOf(content.items).length >= PRIMER_QUIZ_MOST_QUESTIONS,
     onOpen: (id) => {
       setFresh(null);
@@ -410,6 +423,12 @@ function Item({ page, item, spot }: { page: Page; item: TeacherQuizItem; spot: S
       ) : (
         <QuestionFields
           question={item}
+          before={page.content.items
+            .flatMap((one) =>
+              one.kind === "exercise" && one.id === spot.exercise ? one.parts : [],
+            )
+            .slice(0, spot.at)}
+          check={page.checks.get(item.id)}
           picture={picture}
           fresh={fresh}
           onChange={change}
@@ -468,7 +487,7 @@ function Add({
         </p>
       ) : (
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {teacherQuestionKinds.map((kind: TeacherQuestionKind) => {
+          {page.kinds.map((kind) => {
             const { label, icon: Icon } = ASKED_KINDS[kind];
             return (
               <button

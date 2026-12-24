@@ -70,7 +70,7 @@ export function KeepMissed({
             <p className="text-muted-foreground">
               {left > 0
                 ? t(
-                    "What you missed is about a picture, and a card can't hold one. Look at it again in the quiz.",
+                    "What you missed is a picture, a drawing or a proof, and a card can't hold one. Look at it again in the quiz.",
                   )
                 : t("You missed nothing in this quiz, so there is nothing to keep.")}
             </p>
@@ -91,8 +91,8 @@ export function KeepMissed({
                   {left > 0 &&
                     ` ${tn(
                       left,
-                      "One is about a picture, so it stays out.",
-                      "{count} are about a picture, so they stay out.",
+                      "One is about a picture, a drawing or a proof, so it stays out.",
+                      "{count} are about a picture, a drawing or a proof, so they stay out.",
                     )}`}
                 </p>
               </div>

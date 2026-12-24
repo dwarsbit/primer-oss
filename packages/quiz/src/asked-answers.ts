@@ -1,8 +1,14 @@
-import type { AskedAnswer, AskedQuestion } from "@scholarkit/contracts";
+import {
+  isWorked,
+  type AskedAnswer,
+  type AskedQuestion,
+  type WorkedKind,
+} from "@scholarkit/contracts";
 import { msg } from "@scholarkit/i18n";
 import { NotebookPen, Space, type LucideIcon } from "lucide-react";
 import { parseNumber } from "./answers";
 import { KINDS } from "./kinds";
+import { emptyWork, workOf, type WorkedDraft } from "./worked/answers";
 
 /** The kinds in a teacher's quiz, with exercises: names (translate with `t()`) and icons. */
 export const ASKED_KINDS: Record<
@@ -16,15 +22,24 @@ export const ASKED_KINDS: Record<
   equation: KINDS.equation,
   order: KINDS.order,
   match: KINDS.match,
+  automaton: KINDS.automaton,
+  language: KINDS.language,
+  table: KINDS.table,
+  proof: KINDS.proof,
+  counterexample: KINDS.counterexample,
+  symbols: KINDS.symbols,
   exercise: { label: msg("Exercise"), icon: NotebookPen },
 };
 
 /** An answer to a teacher's question as the student is giving it: a number as typed. */
 export type AskedDraft =
-  Exclude<AskedAnswer, { kind: "number" }> | { kind: "number"; text: string };
+  | Exclude<AskedAnswer, { kind: "number" | WorkedKind }>
+  | WorkedDraft
+  | { kind: "number"; text: string };
 
 /** A question's answer before the student has done anything. */
 export function emptyAskedDraft(question: AskedQuestion): AskedDraft {
+  if (isWorked(question)) return emptyWork(question);
   switch (question.kind) {
     case "choice":
       return { kind: "choice", picked: [] };
@@ -49,6 +64,7 @@ export const askedDraftOf = (answer: AskedAnswer): AskedDraft =>
 
 /** The answer to send, or null while the draft isn't one yet. */
 export function askedAnswerOf(draft: AskedDraft): AskedAnswer | null {
+  if (isWorked(draft)) return workOf(draft);
   switch (draft.kind) {
     case "choice":
       return draft.picked.length ? draft : null;

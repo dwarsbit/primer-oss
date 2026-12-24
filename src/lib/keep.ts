@@ -8,6 +8,7 @@ import type {
   QuizMasterResult,
 } from "@scholarkit/contracts";
 import { t } from "@scholarkit/i18n";
+import { fitsCard, promptOf, saysWords } from "@scholarkit/quiz";
 import { linkOf } from "./draft";
 import { fromLabel, type QuizCandidate } from "./quiz";
 
@@ -23,12 +24,17 @@ export function masterCard(
   topic: string | null,
 ): PrimerCardInput | null {
   if (question.kind === "label" || question.show.length > 0) return null;
+  const front = cardFront(question);
+  if (front === null) return null;
   const answer = answerText(question, result.key);
   if (answer === null) return null;
   const from = result.from;
   const source = from ? sources[from.part]?.[from.source] : undefined;
   return {
-    front: question.prompt.slice(0, 4000),
+    front: [question.problem?.text ?? "", front]
+      .filter((part) => part.trim())
+      .join("\n\n")
+      .slice(0, 4000),
     back: [answer, result.why]
       .filter((part) => part.trim())
       .join("\n\n")
@@ -41,6 +47,33 @@ export function masterCard(
       link: source ? linkOf(source) : null,
     },
   };
+}
+
+/**
+ * What a question asks, with what it gives in text: an expression, premises, what letters stand
+ * for. Null where it gives a drawing, or builds on what the student made in an earlier part.
+ */
+function cardFront(question: QuizMasterQuestion | AskedQuestion): string | null {
+  if (!fitsCard(question)) return null;
+  const prompt = promptOf(question);
+  switch (question.kind) {
+    case "language":
+      // One with a drawing doesn't fit on a card.
+      return question.given?.as === "text"
+        ? [prompt, question.given.text].filter(Boolean).join("\n\n")
+        : prompt;
+    case "table":
+      return [prompt, ...question.formulas].join("\n\n");
+    case "symbols":
+      return [
+        prompt,
+        question.letters.map(({ letter, means }) => `${letter}: ${means}`).join("\n"),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+    default:
+      return prompt;
+  }
 }
 
 /** The right answer, in words and LaTeX, as the back of a card holds it. */
@@ -81,7 +114,16 @@ export function answerText(
             )
             .join("\n")
         : null;
+    case "language":
+    case "symbols":
+      return key.text;
+    case "table":
+      return saysWords(key.says);
+    // Work to do again rather than words to remember.
     case "label":
+    case "automaton":
+    case "proof":
+    case "counterexample":
       return null;
   }
 }
@@ -89,7 +131,7 @@ export function answerText(
 /**
  * What a student missed in a teacher's quiz as cards, in the quiz's order: the question on the
  * front with what there is to choose from, the right answer and why on the back. `left` counts
- * the ones about a picture, which a card can't hold.
+ * the ones about a picture, a drawing or a proof, which a card can't hold.
  */
 export function missedCards(attempt: QuizAttempt): {
   cards: PrimerCardInput[];
@@ -108,12 +150,13 @@ export function missedCards(attempt: QuizAttempt): {
       result.key.kind === "blanks"
         ? filledIn(question, result.key.answers)
         : answerText(question, result.key);
-    if (question.picture || exercise?.picture || answer === null) {
+    const front = cardFront(question);
+    if (question.picture || exercise?.picture || answer === null || front === null) {
       left += 1;
       return;
     }
     cards.push({
-      front: [exercise?.text ?? "", question.prompt, choicesOf(question)]
+      front: [exercise?.text ?? "", front, choicesOf(question)]
         .filter((part) => part.trim())
         .join("\n\n")
         .slice(0, 4000),

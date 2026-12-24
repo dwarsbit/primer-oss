@@ -1,6 +1,7 @@
 {
   "extends": "@scholarkit/tsconfig/react-vite.json",
   "compilerOptions": {
+    "noUncheckedIndexedAccess": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },

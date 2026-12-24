@@ -1,13 +1,17 @@
-import type {
-  AskedKey,
-  AskedQuestion,
-  QuizMasterKey,
-  QuizMasterQuestion,
-  QuizMasterResult,
+import {
+  isWorked,
+  type AskedKey,
+  type AskedQuestion,
+  type QuizMasterKey,
+  type QuizMasterQuestion,
+  type QuizMasterResult,
+  type WorkedFound,
 } from "@scholarkit/contracts";
 import { formatList, t, tn } from "@scholarkit/i18n";
-import { Check, CircleDot, X } from "lucide-react";
+import { Check, CircleDashed, CircleDot, X } from "lucide-react";
 import { Tex, TextWithMath } from "./Tex";
+import { WorkedAnswerShown } from "./worked/Worked";
+import { Evidence, followedWords, isUndecided } from "./worked/words";
 
 const VERDICT = {
   right: { icon: Check, word: () => t("Right") },
@@ -16,13 +20,43 @@ const VERDICT = {
 };
 
 /** Right, partly right or not quite, over how an answer was marked. */
-export function Verdict({ verdict }: { verdict: keyof typeof VERDICT }) {
-  const { icon: Icon, word } = VERDICT[verdict];
+export function Verdict({
+  verdict,
+  found,
+}: {
+  verdict: keyof typeof VERDICT;
+  found?: WorkedFound | null;
+}) {
+  const { icon: Icon, word } = isUndecided(found)
+    ? { icon: CircleDashed, word: () => t("Not decided") }
+    : found?.followed
+      ? { icon: Check, word: () => followedWords().title }
+      : VERDICT[verdict];
   return (
     <div className="sk-quiz-marks-title">
       <Icon size={16} aria-hidden />
       {word()}
     </div>
+  );
+}
+
+/** What an engine found in the work, and what it was checked against. */
+export function Found({
+  question,
+  found,
+  earlier,
+}: {
+  question: QuizMasterQuestion | AskedQuestion;
+  found: WorkedFound | null;
+  /** The letter of the part it follows. */
+  earlier?: string;
+}) {
+  if (!found || !isWorked(question)) return null;
+  return (
+    <>
+      {found.followed && <p>{followedWords(earlier).why}</p>}
+      {found.evidence && <Evidence question={question} found={found.evidence} />}
+    </>
   );
 }
 
@@ -51,6 +85,7 @@ export function RightAnswer({
   result: { key: QuizMasterKey | AskedKey };
 }) {
   const key = result.key;
+  if (isWorked(key)) return <WorkedAnswerShown question={question} answer={key} />;
   if (key.kind === "number") {
     // A number without a unit has no space after it.
     const value = key.unit
@@ -138,17 +173,25 @@ export function Marks({
   question,
   result,
   showAnswer = true,
+  earlier,
 }: {
   question: QuizMasterQuestion;
   result: QuizMasterResult;
   /** False while a second try is still open: the right answer would give it away. */
   showAnswer?: boolean;
+  /** The letter of the part it follows, in a problem in parts. */
+  earlier?: string;
 }) {
   const pointsShown =
     result.points.length > 1 || question.kind === "short" || question.kind === "sketch";
   return (
-    <div className="sk-quiz-marks" data-verdict={result.verdict} role="status">
-      <Verdict verdict={result.verdict} />
+    <div
+      className="sk-quiz-marks"
+      data-verdict={isUndecided(result.found) ? "open" : result.verdict}
+      role="status"
+    >
+      <Verdict verdict={result.verdict} found={result.found} />
+      <Found question={question} found={result.found} earlier={earlier} />
       {result.note && (
         <p>
           <TextWithMath text={result.note} />

@@ -1,7 +1,7 @@
 // The demo page: every kind of question, answered and marked without a server.
-// Run `pnpm demo`; ?dark shows dark mode, ?q=sketch one kind, ?marked shows the marks.
+// Run `pnpm demo`; ?dark shows dark mode, ?q=sketch one kind, ?q=problem one in parts, ?marked shows the marks.
 
-import type { QuizMasterResult } from "@scholarkit/contracts";
+import type { AskedResult, QuizMasterResult } from "@scholarkit/contracts";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -12,11 +12,12 @@ import {
   Marks,
   QuestionKind,
   QuestionPrompt,
+  QuizRun,
   Quote,
   type Draft,
 } from "../src";
 import "./demo.css";
-import { SAMPLES } from "./samples";
+import { PROBLEM, SAMPLES } from "./samples";
 
 const params = new URLSearchParams(location.search);
 if (params.has("dark")) document.documentElement.classList.add("dark");
@@ -26,7 +27,7 @@ function Sample({ index }: { index: number }) {
   const [draft, setDraft] = useState<Draft>(() => emptyDraft(question));
   const [hint, setHint] = useState(params.has("hint"));
   const [marked, setMarked] = useState<QuizMasterResult | null>(
-    params.has("marked") ? { ...result, id: question.id } : null,
+    params.has("marked") ? { found: null, ...result, id: question.id } : null,
   );
   const answer = answerOf(draft);
   // The answers as they would be sent, for a look in the console: `demoAnswers`.
@@ -76,7 +77,7 @@ function Sample({ index }: { index: number }) {
             className="demo-button"
             data-primary
             disabled={!answer}
-            onClick={() => setMarked({ ...result, id: question.id })}
+            onClick={() => setMarked({ found: null, ...result, id: question.id })}
           >
             Check
           </button>
@@ -110,8 +111,49 @@ function Demo() {
   );
 }
 
+/** A problem in parts, beside its work. Part b is right for the student's own part a. */
+function ProblemDemo() {
+  const key = SAMPLES.find(({ question }) => question.id === "w1")!.result;
+  const mark = (id: string): AskedResult => ({
+    verdict: id === "a" ? "wrong" : "right",
+    self: false,
+    points: [],
+    met: null,
+    gaps: [],
+    notes: [],
+    solution: "",
+    key:
+      id === "a"
+        ? (key.key as AskedResult["key"])
+        : id === "b"
+          ? { kind: "language", text: "(c|cp)*" }
+          : { kind: "short", text: "It has a fixed number of states." },
+    found:
+      id === "a"
+        ? {
+            followed: false,
+            evidence: { is: "word", word: "cpp", accepts: true, path: null },
+          }
+        : id === "b"
+          ? { followed: true, evidence: null }
+          : null,
+  });
+  return (
+    <main className="demo" data-wide>
+      <section className="demo-card">
+        <QuizRun
+          items={PROBLEM}
+          reveal="each"
+          onAnswer={(id) => Promise.resolve(mark(id))}
+          onMet={(id) => Promise.resolve(mark(id))}
+          onFinish={() => Promise.resolve([])}
+          onAgain={() => location.reload()}
+        />
+      </section>
+    </main>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <Demo />
-  </StrictMode>,
+  <StrictMode>{params.get("q") === "problem" ? <ProblemDemo /> : <Demo />}</StrictMode>,
 );

@@ -47,6 +47,7 @@ const result = (over: Partial<AskedResult>): AskedResult => ({
   notes: [],
   solution: "",
   key: { kind: "choice", picked: [1] },
+  found: null,
   ...over,
 });
 
@@ -181,5 +182,67 @@ describe("a teacher's quiz", () => {
     expect(page.querySelector('[role="alert"]')!.textContent).toBe(
       "The server can't be reached.",
     );
+  });
+
+  it("marks a part against what the student made before, and says so", async () => {
+    const words = { symbols: ["0", "1"], given: null };
+    const own = result({
+      found: { evidence: null, followed: true },
+      key: { kind: "language", text: "(0|1)*01" },
+    });
+    const page = await render({
+      items: [
+        {
+          id: "e1",
+          kind: "exercise",
+          title: "Words that end in 01",
+          text: "",
+          picture: null,
+          parts: [
+            {
+              ...base,
+              ...words,
+              id: "a",
+              kind: "language",
+              prompt: "Write a word.",
+              form: "word",
+              least: 0,
+              follows: null,
+            },
+            {
+              ...base,
+              ...words,
+              id: "b",
+              kind: "language",
+              prompt: "Write an expression.",
+              form: "expression",
+              least: 0,
+              follows: "a",
+            },
+          ],
+        },
+      ],
+      answers: [
+        {
+          id: "a",
+          answer: { kind: "language", text: "10" },
+          result: result({ verdict: "wrong", key: { kind: "language", text: "01" } }),
+        },
+      ],
+      onAnswer: async () => own,
+    });
+    expect(page.textContent).toContain("Words that end in 01");
+    expect(page.textContent).toContain("Write an expression.");
+    // The screens for automata and logic load when a question needs them.
+    const field = await vi.waitFor(async () => {
+      await act(async () => {});
+      const found = page.querySelector(".sk-quiz-language :is(input, textarea)");
+      if (!found) throw new Error("No field yet");
+      return found;
+    });
+    await type(field, "(0|1)*10");
+    await press("Check answer");
+    expect(page.textContent).toContain("Right for your own earlier answer");
+    expect(page.textContent).toContain("Part a wasn’t right");
   });
 });

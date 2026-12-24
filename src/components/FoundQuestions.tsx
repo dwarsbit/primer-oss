@@ -1,6 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, Image as ImageIcon, Pencil } from "lucide-react";
-import { questionProblem, quizBlanks } from "@scholarkit/contracts";
+import {
+  questionProblem,
+  quizBlanks,
+  type QuestionCheckResponse,
+} from "@scholarkit/contracts";
 import {
   BUTTON,
   PRIMARY_BUTTON,
@@ -8,9 +12,10 @@ import {
 } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { t, tn } from "@scholarkit/i18n";
-import { ASKED_KINDS, TextWithMath } from "@scholarkit/quiz";
+import { Argument, ASKED_KINDS, Formula, TextWithMath } from "@scholarkit/quiz";
 import { rightAnswer, type Found, type FoundQuestion } from "@/lib/import/found";
 import { problemText } from "@/lib/quiz-edit";
+import { useWorkChecks } from "@/lib/work-checks";
 import { QuestionFields } from "./QuestionFields";
 
 /** Puts questions in the quiz; gives how many pictures couldn't come along. */
@@ -44,6 +49,9 @@ export function FoundQuestions({
   const [lost, setLost] = useState(0);
   const chosen = questions.filter((one) => picked.has(one.key));
   const most = Math.min(room, questions.length);
+  const checks = useWorkChecks(
+    useMemo(() => ({ items: questions.map(({ question }) => question) }), [questions]),
+  );
 
   if (lost > 0)
     return (
@@ -101,6 +109,7 @@ export function FoundQuestions({
             <Card
               key={one.key}
               found={one}
+              check={checks.get(one.question.id)}
               ticked={picked.has(one.key)}
               full={chosen.length >= room}
               open={open === one.key}
@@ -193,6 +202,7 @@ export function FoundQuestions({
 
 function Card({
   found: { question, where, quote, note, picture },
+  check,
   ticked,
   full,
   open,
@@ -201,6 +211,8 @@ function Card({
   onChange,
 }: {
   found: FoundQuestion;
+  /** What our engines say of it, when they mark it. */
+  check: QuestionCheckResponse | undefined;
   ticked: boolean;
   /** No room for another. */
   full: boolean;
@@ -210,7 +222,7 @@ function Card({
   onChange: (question: FoundQuestion["question"]) => void;
 }) {
   const { label, icon: Icon } = ASKED_KINDS[question.kind];
-  const problem = questionProblem(question);
+  const problem = questionProblem(question) ?? check?.problem ?? null;
   const right = rightAnswer(question);
   const title =
     question.kind === "blanks"
@@ -257,6 +269,8 @@ function Card({
         <div className="mt-2">
           <QuestionFields
             question={question}
+            before={[]}
+            check={check}
             picture={null}
             fresh={false}
             onChange={onChange}
@@ -267,6 +281,7 @@ function Card({
           <p className="mt-1 font-medium whitespace-pre-wrap">
             <TextWithMath text={title} />
           </p>
+          <WorkedOn question={question} />
           {right && (
             <p className="mt-0.5 text-muted-foreground">
               {question.kind === "order" || question.kind === "match" ? (
@@ -298,3 +313,27 @@ function Card({
 
 /** A blanks text with a line for each gap. */
 const withGaps = (text: string) => quizBlanks(text).parts.join("_____");
+
+/** The formulas that a question of logic is about. Our engines work out its answer. */
+function WorkedOn({ question }: { question: FoundQuestion["question"] }) {
+  switch (question.kind) {
+    case "table":
+    case "proof":
+    case "counterexample":
+      break;
+    default:
+      return null;
+  }
+  const { premises, conclusion } = question;
+  if (question.kind !== "table" || question.mode === "argument")
+    return <Argument premises={premises.filter(Boolean)} conclusion={conclusion} />;
+  const formulas =
+    question.mode === "compare" ? [premises[0], conclusion] : [conclusion];
+  return (
+    <p className="sk-quiz-argument">
+      {formulas.filter(Boolean).map((text) => (
+        <Formula key={text} text={text!} />
+      ))}
+    </p>
+  );
+}

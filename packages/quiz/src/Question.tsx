@@ -1,8 +1,13 @@
-import type { QuizMasterQuestion, QuizMasterResult } from "@scholarkit/contracts";
+import {
+  isWorked,
+  type QuizMasterQuestion,
+  type QuizMasterResult,
+  type WorkedKind,
+} from "@scholarkit/contracts";
 import { t } from "@scholarkit/i18n";
 import { Lightbulb } from "lucide-react";
 import type { Draft } from "./answers";
-import { KINDS } from "./kinds";
+import { kindLabel, KINDS } from "./kinds";
 import { Choice } from "./questions/Choice";
 import { Equation } from "./questions/Equation";
 import { Label } from "./questions/Label";
@@ -13,6 +18,8 @@ import { Short } from "./questions/Short";
 import { Sketch } from "./questions/Sketch";
 import { Show } from "./Show";
 import { TextWithMath } from "./Tex";
+import { Given, WorkedInput } from "./worked/Worked";
+import { workPrompt } from "./worked/words";
 
 /** The question's kind and what it is about, above the question. */
 export function QuestionKind({
@@ -23,24 +30,41 @@ export function QuestionKind({
   /** The topic, in a quiz over several. */
   about?: string;
 }) {
-  const { label, icon: Icon } = KINDS[question.kind];
+  const { icon: Icon } = KINDS[question.kind];
+  const label = kindLabel(question);
   return (
     <div className="sk-quiz-kind">
       <Icon size={14} aria-hidden />
       <span>
-        {about ? t("{kind} · {topic}", { kind: t(label), topic: about }) : t(label)}
+        {about ? t("{kind} · {topic}", { kind: label, topic: about }) : label}
       </span>
     </div>
   );
 }
 
-/** The question in words, then what the quiz master shows with it. */
-export function QuestionPrompt({ question }: { question: QuizMasterQuestion }) {
+/** The question in words. A drill's question says what to do by its kind. */
+export const promptOf = (question: { prompt: string; kind: string }): string =>
+  question.prompt.trim() || !isWorked(question as QuizMasterQuestion)
+    ? question.prompt
+    : workPrompt(question as Extract<QuizMasterQuestion, { kind: WorkedKind }>);
+
+/** The question in words, then what it gives and what the quiz master shows with it. */
+export function QuestionPrompt({
+  question,
+  bare = false,
+}: {
+  question: QuizMasterQuestion;
+  /** Without the words, where they stand somewhere else already. */
+  bare?: boolean;
+}) {
   return (
     <>
-      <p className="sk-quiz-prompt">
-        <TextWithMath text={question.prompt} />
-      </p>
+      {!bare && (
+        <p className="sk-quiz-prompt">
+          <TextWithMath text={promptOf(question)} />
+        </p>
+      )}
+      {isWorked(question) && <Given question={question} />}
       <Show show={question.show} />
     </>
   );
@@ -74,6 +98,17 @@ export function AnswerInput({
   result?: QuizMasterResult;
 }) {
   const key = result?.key;
+  if (isWorked(question) && isWorked(draft))
+    return (
+      <WorkedInput
+        question={question}
+        draft={draft}
+        onChange={onChange}
+        disabled={disabled}
+        found={result?.found}
+        marked={result !== undefined}
+      />
+    );
   if (question.kind === "choice" && draft.kind === "choice")
     return (
       <Choice

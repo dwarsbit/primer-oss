@@ -1,0 +1,437 @@
+/* Questions answered with work: automata, tables, proofs. The editors of Automata and Logic bring
+   their own look (their styles.css), which loads with them; here is what differs in a question. */
+
+/* KaTeX's fonts as one: letters slanted and signs upright. */
+@font-face {
+  font-family: "Quiz Math";
+  src: url("../../node_modules/katex/dist/fonts/KaTeX_Main-Regular.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Quiz Math";
+  src: url("../../node_modules/katex/dist/fonts/KaTeX_Math-Italic.woff2")
+    format("woff2");
+  unicode-range: U+41-5A, U+61-7A;
+}
+.sk-quiz-formula {
+  font-family: "Quiz Math", "Times New Roman", serif;
+  font-size: 1.14em;
+  font-variant-ligatures: none;
+}
+.sk-quiz-formula[data-upright] {
+  font-family: KaTeX_Main, "Times New Roman", serif;
+  overflow-wrap: anywhere;
+}
+.sk-quiz-formula b {
+  font-weight: 400;
+  white-space: pre;
+}
+.sk-quiz-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* What a question gives to work with */
+.sk-quiz-argument {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 14px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.sk-quiz-argument[data-lines],
+.sk-quiz-answer[data-lines] {
+  white-space: pre-wrap;
+}
+.sk-quiz-letters {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+.sk-quiz-letters div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.sk-quiz-letters dt {
+  min-width: 24px;
+  font-size: 16px;
+}
+.sk-quiz-letters dd {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.sk-quiz-earlier > .sk-quiz-muted {
+  margin: 0 0 6px;
+}
+
+/* The states a word goes through */
+.sk-quiz-marks .sk-quiz-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.sk-quiz-path > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sk-quiz-path-step {
+  color: var(--muted-foreground);
+}
+.sk-quiz-path-state {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--background);
+  font-size: 12.5px;
+}
+.sk-quiz-path-state[data-last] {
+  border-color: var(--foreground);
+  font-weight: 600;
+}
+
+/* The question beside the work */
+.sk-quiz-beside {
+  container: sk-quiz-beside / inline-size;
+}
+.sk-quiz-beside > div {
+  display: grid;
+  gap: 16px;
+}
+.sk-quiz-side,
+.sk-quiz-sheet {
+  min-width: 0;
+}
+@container sk-quiz-beside (min-width: 820px) {
+  .sk-quiz-beside > div {
+    grid-template-columns: minmax(270px, 4fr) minmax(0, 8fr);
+    align-items: start;
+    gap: 28px;
+  }
+}
+.sk-quiz-parts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-quiz-side .sk-quiz-exercise {
+  margin-bottom: 12px;
+}
+.sk-quiz-part {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+.sk-quiz-part:hover:not(:disabled) {
+  background: var(--muted);
+}
+.sk-quiz-part:disabled {
+  cursor: default;
+}
+.sk-quiz-part[aria-current] {
+  border-color: var(--border);
+  background: var(--background);
+  color: var(--foreground);
+}
+.sk-quiz-part svg {
+  flex: none;
+  margin: 2px 0 0 8px;
+}
+.sk-quiz-part[data-mark="right"] svg {
+  color: var(--success);
+}
+.sk-quiz-part[data-mark="partly"] svg {
+  color: var(--warning);
+}
+.sk-quiz-part[data-mark="wrong"] svg {
+  color: var(--destructive);
+}
+.sk-quiz-marks[data-verdict="open"] {
+  border-color: var(--border);
+  background: var(--muted);
+}
+
+/* The editors start from a page without styles of its own: the student page has none. None of
+   this weighs in the cascade. */
+:where(.sk-quiz-work, .sk-quiz-work *) {
+  box-sizing: border-box;
+}
+:where(.sk-quiz-work) :where(button, input, textarea) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+:where(.sk-quiz-work) :where(button:not(:disabled)) {
+  cursor: pointer;
+}
+:where(.sk-quiz-work) :where(p, ul, ol, dl, dd, hr, fieldset) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+}
+:where(.sk-quiz-work) :where(table) {
+  border-collapse: collapse;
+}
+:where(.sk-quiz-work) :where(svg) {
+  display: block;
+}
+
+.sk-quiz-work.sk-app {
+  --canvas: color-mix(in oklab, var(--muted) 45%, var(--background));
+  --dots: color-mix(in oklab, var(--muted-foreground) 32%, var(--background));
+  --good: var(--success);
+  --bad: var(--destructive);
+  --good-soft: color-mix(in oklab, var(--success) 10%, var(--background));
+  --good-edge: color-mix(in oklab, var(--success) 30%, var(--background));
+  --bad-soft: color-mix(in oklab, var(--destructive) 8%, var(--background));
+  --bad-edge: color-mix(in oklab, var(--destructive) 28%, var(--background));
+  font-size: 13.5px;
+}
+.sk-quiz-work .button:disabled,
+.sk-quiz-work .icon-button:disabled {
+  cursor: default;
+}
+
+/* An automaton */
+.sk-quiz-work .figure {
+  user-select: none;
+}
+.sk-quiz-work .figure.is-automaton {
+  height: clamp(300px, 44vh, 460px);
+}
+.sk-quiz-sheet .sk-quiz-work .figure.is-automaton {
+  height: clamp(320px, 54vh, 560px);
+}
+.sk-quiz-work .figure.is-automaton[data-table] {
+  height: clamp(200px, 28vh, 320px);
+}
+.sk-quiz-work .figure.sk-quiz-drawn {
+  margin: 0 0 12px;
+}
+.sk-quiz-drawn .zoom {
+  opacity: 0;
+}
+.sk-quiz-drawn:is(:hover, :focus-within) .zoom {
+  opacity: 1;
+}
+.sk-quiz-answer .figure.sk-quiz-drawn {
+  margin: 6px 0;
+  background: var(--background);
+}
+/* The tools stand at the left, in a strip of their own, and the drawing begins beside them. */
+.sk-quiz-work .editor {
+  position: relative;
+  margin-left: 50px;
+}
+.sk-quiz-work .dock {
+  position: absolute;
+  top: 8px;
+  bottom: auto;
+  left: -42px;
+  flex-direction: column;
+  max-width: none;
+  padding: 3px;
+  transform: none;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+.sk-quiz-work .dock > button:not(.key) {
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+}
+.sk-quiz-work .dock > button > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sk-quiz-work .dock hr {
+  width: 20px;
+  height: 1px;
+  margin: 3px 0;
+}
+.sk-quiz-automaton > .segments {
+  margin-top: 10px;
+}
+.sk-quiz-states {
+  margin-top: 10px;
+  overflow-x: auto;
+}
+.sk-quiz-states > .button {
+  margin: 8px 0 2px;
+}
+.sk-quiz-states table {
+  min-width: min(100%, 420px);
+}
+.sk-quiz-states :is(th, td) {
+  padding: 4px 10px 4px 0;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.sk-quiz-states thead th {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.sk-quiz-states .field {
+  width: 100%;
+  min-width: 58px;
+  max-width: 130px;
+}
+.sk-quiz-states .field[aria-invalid] {
+  border-color: var(--bad);
+}
+.sk-quiz-states input:is([type="radio"], [type="checkbox"]) {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--tint);
+}
+
+/* An expression, a grammar, a word or a sentence in symbols */
+.sk-quiz-language .field {
+  display: block;
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  font-size: 19px;
+}
+.sk-quiz-language textarea.field {
+  height: auto;
+  padding: 8px 12px;
+  line-height: 1.6;
+  resize: vertical;
+  white-space: pre-wrap;
+}
+.sk-quiz-language .formula-field.field {
+  display: grid;
+  align-items: center;
+  padding: 0;
+}
+.sk-quiz-language .formula-field.field:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--tint-soft);
+}
+.sk-quiz-language .formula-field.field > input,
+.sk-quiz-language .formula-field.field > input:is(:hover, :focus) {
+  height: 40px;
+  padding: 0 12px;
+  border-color: transparent;
+  background: none;
+}
+.sk-quiz-language :is(.sk-quiz-signs, .signs) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.sk-quiz-work .signs {
+  flex-wrap: wrap;
+}
+.sk-quiz-signs .key + .key {
+  margin-left: 0;
+}
+.sk-quiz-signs .key {
+  font-family: KaTeX_Main, "Times New Roman", serif;
+}
+.sk-quiz-work > p.sk-quiz-muted {
+  margin-top: 8px;
+}
+
+/* A truth table */
+.sk-quiz-table .truth-scroll {
+  margin-top: 0;
+}
+.sk-quiz-table .truth {
+  min-width: min(100%, 440px);
+}
+.sk-quiz-table .truth thead th {
+  height: 44px;
+}
+.sk-quiz-says {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.sk-quiz-says > span {
+  margin-right: 6px;
+  color: var(--muted-foreground);
+}
+
+/* A proof */
+.sk-quiz-proof {
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.sk-quiz-proof .proof {
+  --row: 38px;
+  margin: 0;
+  font-size: 18px;
+}
+.sk-quiz-proof .proof-number {
+  width: 30px;
+  padding-right: 10px;
+}
+.sk-quiz-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.sk-quiz-bar .signs {
+  margin-left: auto;
+}
+
+/* A counterexample */
+.sk-quiz-world .world {
+  gap: 16px;
+  margin-top: 0;
+}
+.sk-quiz-case {
+  display: grid;
+  justify-content: start;
+  gap: 10px;
+}
+.sk-quiz-case > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sk-quiz-case > div > span:first-child {
+  min-width: 20px;
+  font-size: 20px;
+}

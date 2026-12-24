@@ -1,15 +1,23 @@
-import type { QuizMasterAnswer, QuizMasterQuestion } from "@scholarkit/contracts";
+import {
+  isWorked,
+  type QuizMasterAnswer,
+  type QuizMasterQuestion,
+  type WorkedKind,
+} from "@scholarkit/contracts";
 import type { Stroke } from "./sketch";
+import { emptyWork, workOf, type WorkedDraft } from "./worked/answers";
 
 /** An answer as the student is giving it: the answer's shape, number as typed. */
 export type Draft =
-  | Exclude<QuizMasterAnswer, { kind: "number" | "sketch" }>
+  | Exclude<QuizMasterAnswer, { kind: "number" | "sketch" | WorkedKind }>
+  | WorkedDraft
   | { kind: "number"; text: string }
   /** The strokes, kept to draw on, and the picture of the canvas made after each one. */
   | { kind: "sketch"; strokes: Stroke[]; png: string };
 
 /** A question's answer before the student has done anything. */
 export function emptyDraft(question: QuizMasterQuestion): Draft {
+  if (isWorked(question)) return emptyWork(question);
   switch (question.kind) {
     case "choice":
       return { kind: "choice", picked: [] };
@@ -54,6 +62,7 @@ export function parseNumber(text: string): number | null {
 
 /** The answer to send, or null while the draft isn't one yet. */
 export function answerOf(draft: Draft): QuizMasterAnswer | null {
+  if (isWorked(draft)) return workOf(draft);
   switch (draft.kind) {
     case "choice":
       return draft.picked.length ? draft : null;

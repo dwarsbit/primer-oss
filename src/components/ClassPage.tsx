@@ -36,6 +36,7 @@ import { quizWaiting } from "@/lib/quiz-edit";
 import { server } from "@/lib/server";
 import { shortDay } from "@/lib/sharing";
 import { go, pathOf, type View } from "@/lib/views";
+import { useWorkChecks } from "@/lib/work-checks";
 import { FIELD } from "./CardDialog";
 import { CourseBar, CourseDialog } from "./ClassCourse";
 import { ClassStudents } from "./ClassStudents";
@@ -95,6 +96,9 @@ export function ClassPage({
   const [group, setGroup] = useState<PrimerClassResponse | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
+  const checks = useWorkChecks(
+    open?.kind === "share" && open.of === "quiz" ? open.work.content : null,
+  );
   const load = useCallback(
     () =>
       server.classWork(id).then(
@@ -393,7 +397,7 @@ export function ClassPage({
           waiting={
             open.of === "assignment"
               ? assignmentWaiting(open.work.content)
-              : quizWaiting(open.work.content)
+              : quizWaiting(open.work.content, checks)
           }
           first={group.id}
           revision={() => Promise.resolve(open.work.revision)}

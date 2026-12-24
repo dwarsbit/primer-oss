@@ -6,6 +6,8 @@ describe("views", () => {
     const views: View[] = [
       { kind: "today" },
       { kind: "exams" },
+      { kind: "drills", drill: null, level: 1 },
+      { kind: "drills", drill: "proofs", level: 3 },
       { kind: "review", deck: null },
       { kind: "review", deck: "AbC_12" },
       { kind: "cards", deck: null },

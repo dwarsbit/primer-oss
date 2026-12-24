@@ -8,14 +8,15 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import type {
-  QuizKind,
-  QuizMasterAnswer,
-  QuizMasterPart,
-  QuizMasterPlanResponse,
-  QuizMasterQuestion,
-  QuizMasterResult,
-  QuizSubject,
+import {
+  isWorked,
+  type QuizKind,
+  type QuizMasterAnswer,
+  type QuizMasterPart,
+  type QuizMasterPlanResponse,
+  type QuizMasterQuestion,
+  type QuizMasterResult,
+  type QuizSubject,
 } from "@scholarkit/contracts";
 import {
   moreAssistantOffer,
@@ -34,12 +35,13 @@ import {
   AnswerInput,
   answerOf,
   emptyDraft,
-  Hint,
   KINDS,
   Marks,
-  QuestionKind,
+  promptOf,
   QuestionPrompt,
   Quote,
+  partLetter,
+  TextWithMath,
   type Draft,
 } from "@scholarkit/quiz";
 import { confidenceOf } from "@scholarkit/degree/audit";
@@ -56,8 +58,11 @@ import {
   EXAM_MINUTES,
   PRACTICE_LENGTH,
   clock,
+  followed,
   nextLevel,
+  nextPart,
   nextQuestion,
+  partsOf,
   quizMasterChecks,
   scoreOf,
   startLevel,
@@ -70,6 +75,7 @@ import type { Check, Day, Topic } from "@scholarkit/degree/year";
 import { useOpenSource } from "@/lib/use-open-source";
 import { masterCard } from "@/lib/keep";
 import { KeepCard, type KeepCards } from "./KeepCard";
+import { earlierLetter, MasterQuestion } from "./MasterQuestion";
 
 type Run =
   | { kind: "writing" }
@@ -222,7 +228,9 @@ export function QuizMaster({
     setRun({ ...run, marking: true, problem: null });
     const answers = run.plan.questions.flatMap((question) => {
       const answer = answerOf(run.drafts[question.id]);
-      return answer ? [{ id: question.id, answer }] : [];
+      const before = followed(question);
+      const earlier = before ? answerOf(run.drafts[before]) : null;
+      return answer ? [{ id: question.id, answer, earlier }] : [];
     });
     try {
       const results =
@@ -479,7 +487,6 @@ function Practice({
   sources: QuizCandidate[][];
   onDone: (asked: Asked[]) => void;
 }) {
-  const count = Math.min(PRACTICE_LENGTH, plan.questions.length);
   const [asked, setAsked] = useState<Asked[]>([]);
   const [level, setLevel] = useState(() => startLevel(topics[0]));
   const question = useMemo(
@@ -488,10 +495,18 @@ function Practice({
         plan.questions,
         asked.map((one) => one.question.id),
         level,
+        PRACTICE_LENGTH - asked.length,
       ),
     [plan, asked, level],
   );
   if (!question) return null;
+  const parts = partsOf(plan.questions, question);
+  // A problem goes on to its last part, also past the usual length.
+  const count = Math.max(
+    Math.min(PRACTICE_LENGTH, plan.questions.length),
+    asked.length + parts.length - (question.problem?.at ?? 0),
+  );
+  const before = asked.find((one) => one.question.id === followed(question));
   return (
     <>
       <Progress
@@ -512,6 +527,9 @@ function Practice({
         server={server}
         token={plan.token}
         question={question}
+        parts={parts}
+        asked={asked}
+        earlier={before?.answer ?? null}
         sources={sources}
         last={asked.length + 1 >= count}
         onNext={(one) => {
@@ -520,7 +538,9 @@ function Practice({
           if (next.length >= count || left === 0) onDone(next);
           else {
             setAsked(next);
-            setLevel(nextLevel(level, verdictOf(one)));
+            // The level is for the next question on its own: a problem is as hard as it is.
+            if (!nextPart(plan.questions, question))
+              setLevel(nextLevel(level, verdictOf(one)));
           }
         }}
       />
@@ -532,6 +552,9 @@ function PracticeQuestion({
   server,
   token,
   question,
+  parts,
+  asked,
+  earlier,
   sources,
   last,
   onNext,
@@ -539,6 +562,11 @@ function PracticeQuestion({
   server: QuizServer;
   token: string;
   question: QuizMasterQuestion;
+  /** Every part of its problem, and how the ones before it went. */
+  parts: QuizMasterQuestion[];
+  asked: Asked[];
+  /** The answer to the part it builds on. */
+  earlier: QuizMasterAnswer | null;
   sources: QuizCandidate[][];
   last: boolean;
   onNext: (asked: Asked) => void;
@@ -561,7 +589,7 @@ function PracticeQuestion({
     try {
       const { results } = await server.quizMasterAnswer({
         token,
-        answers: [{ id: question.id, answer }],
+        answers: [{ id: question.id, answer, earlier }],
       });
       const one = results[0];
       setMarked(answer);
@@ -575,10 +603,16 @@ function PracticeQuestion({
   };
 
   return (
-    <div>
-      <QuestionKind question={question} />
-      <QuestionPrompt question={question} />
-      {hint && question.hint && <Hint hint={question.hint} />}
+    <MasterQuestion
+      question={question}
+      parts={parts}
+      markOf={(part) => {
+        const one = asked.find((done) => done.question.id === part.id);
+        return one && verdictOf(one);
+      }}
+      earlier={earlier && isWorked(earlier) ? earlier : undefined}
+      hint={hint}
+    >
       <AnswerInput
         question={question}
         draft={draft}
@@ -586,7 +620,14 @@ function PracticeQuestion({
         disabled={busy || result !== null}
         result={final && result ? result : undefined}
       />
-      {result && <Marks question={question} result={result} showAnswer={final} />}
+      {result && (
+        <Marks
+          question={question}
+          result={result}
+          showAnswer={final}
+          earlier={earlierLetter(question, parts)}
+        />
+      )}
       {final && result && <ResultQuote result={result} sources={sources} />}
       {problem && (
         <p className="mt-3 text-destructive" role="alert">
@@ -662,11 +703,17 @@ function PracticeQuestion({
             className={PRIMARY_BUTTON}
             onClick={() => onNext({ question, answer: marked, result, second })}
           >
-            {last ? t("See how it went") : t("Next question")}
+            {last
+              ? t("See how it went")
+              : question.problem && question.problem.at + 1 < parts.length
+                ? t("Go to part {letter}", {
+                    letter: partLetter(question.problem.at + 1),
+                  })
+                : t("Next question")}
           </button>
         )}
       </div>
-    </div>
+    </MasterQuestion>
   );
 }
 
@@ -841,6 +888,7 @@ function Exam({
 
   const { questions } = plan;
   const question = questions[at];
+  const before = followed(question);
   const answered = questions.filter((one) => answerOf(drafts[one.id])).length;
   return (
     <>
@@ -880,18 +928,22 @@ function Exam({
           })}
         </span>
       </div>
-      <QuestionKind
+      <MasterQuestion
         question={question}
         about={topics.length > 1 ? topics[question.part]?.title : undefined}
-      />
-      <QuestionPrompt question={question} />
-      <AnswerInput
-        key={question.id}
-        question={question}
-        draft={drafts[question.id]}
-        onChange={(draft) => onDraft(question.id, draft)}
-        disabled={marking}
-      />
+        parts={partsOf(questions, question)}
+        markOf={(part) => (answerOf(drafts[part.id]) ? "given" : undefined)}
+        onAt={(part) => setAt(questions.indexOf(part))}
+        earlier={before ? drafts[before] : undefined}
+      >
+        <AnswerInput
+          key={question.id}
+          question={question}
+          draft={drafts[question.id]}
+          onChange={(draft) => onDraft(question.id, draft)}
+          disabled={marking}
+        />
+      </MasterQuestion>
       {question.kind === "sketch" && (
         <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
           <ShieldCheck className="size-3.5 flex-none" aria-hidden />
@@ -1031,7 +1083,7 @@ function Result({
                   aria-hidden
                 />
                 <span className="min-w-0 flex-1 truncate">
-                  {one.question.point || one.question.prompt}
+                  {one.question.point || promptOf(one.question)}
                   {topics.length > 1 && (
                     <span className="text-muted-foreground">
                       {" · "}
@@ -1057,10 +1109,31 @@ function Result({
               </button>
               {expanded && (
                 <div className="pb-3 pt-1">
+                  {one.question.problem && (
+                    <p className="sk-quiz-text sk-quiz-muted mb-2">
+                      <TextWithMath text={one.question.problem.text} />
+                    </p>
+                  )}
                   <QuestionPrompt question={one.question} />
+                  {one.answer && isWorked(one.answer) && (
+                    <AnswerInput
+                      question={one.question}
+                      draft={one.answer}
+                      onChange={() => {}}
+                      disabled
+                      result={one.result ?? undefined}
+                    />
+                  )}
                   {one.result ? (
                     <>
-                      <Marks question={one.question} result={one.result} />
+                      <Marks
+                        question={one.question}
+                        result={one.result}
+                        earlier={earlierLetter(
+                          one.question,
+                          partsOf(plan.questions, one.question),
+                        )}
+                      />
                       <ResultQuote result={one.result} sources={sources} />
                       {onKeep && verdict !== "right" && (
                         <KeepFrom

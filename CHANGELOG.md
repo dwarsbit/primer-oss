@@ -32,3 +32,4 @@
 - **Usage bars**: storage, cloud compile and AI credits turn orange from 80% used and red from 90%. From 80%, the account menu says when your credits or cloud compile reset, such as **Resets in 3 days**.
 - **Empty views**: a page with nothing in it, such as **Exams** or an empty deck, says so in the middle.
 - **Loading screen**: the four shapes of the Scholarkit icon go round while Primer opens. A ring turned there. They stand still when your device asks for less motion.
+- **AI apps**: let your own AI app, such as Claude or ChatGPT, read your decks and add cards to them. You choose what it may do when you connect it. Each card it adds says which app added it. With Plus and Pro.

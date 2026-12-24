@@ -16,14 +16,31 @@ export {
   pointsText,
   TypedText,
 } from "./Assignment";
+export { Beside, Problem, type ProblemPart } from "./Beside";
 export { Diagram } from "./Diagram";
 export { Graph } from "./Graph";
-export { KIND_ORDER, KINDS } from "./kinds";
+export { KIND_ORDER, kindLabel, KINDS } from "./kinds";
 export { Marks, RightAnswer } from "./Marks";
-export { AnswerInput, Hint, QuestionKind, QuestionPrompt } from "./Question";
+export { AnswerInput, Hint, promptOf, QuestionKind, QuestionPrompt } from "./Question";
 export { Equation } from "./questions/Equation";
 export { QuizAnswers, QuizRun, type RunAnswer } from "./Run";
 export { Quote, Show } from "./Show";
 export { arrayMove, SortableRows, useSortableRow } from "./Sortable";
 export { BOARD, type Stroke } from "./sketch";
 export { splitMath, Tex, TextWithMath } from "./Tex";
+export {
+  emptyWork,
+  fitsCard,
+  isLarge,
+  workOf,
+  type WorkedDraft,
+} from "./worked/answers";
+export { Formula, Word } from "./worked/Signs";
+export {
+  EarlierWork,
+  Given,
+  Picture as AutomatonPicture,
+  WorkedAnswerShown,
+  WorkedInput,
+} from "./worked/Worked";
+export { Argument, Evidence, saysWords, worldWords } from "./worked/words";

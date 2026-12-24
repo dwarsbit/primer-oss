@@ -2,6 +2,7 @@
    each app shows them in its tint and in dark mode. Import it in the app's CSS. */
 @import "katex/dist/katex.min.css";
 @import "mathlive/fonts.css";
+@import "./worked/worked.css";
 
 .sk-quiz-grow {
   flex: 1;
@@ -681,8 +682,17 @@ text.sk-quiz-curve-3 {
   line-height: 1.45;
   border: 1px solid;
 }
+.sk-quiz-marks .truth-scroll {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 8px;
+  background: var(--background);
+}
 .sk-quiz-marks p {
   margin: 0 0 4px;
+}
+.sk-quiz-marks > :last-child {
+  margin-bottom: 0;
 }
 .sk-quiz-marks[data-verdict="right"] {
   background: color-mix(in oklch, var(--success) 10%, transparent);
@@ -701,6 +711,8 @@ text.sk-quiz-curve-3 {
   align-items: center;
   gap: 6px;
   font-weight: 600;
+}
+.sk-quiz-marks-title:not(:last-child) {
   margin-bottom: 4px;
 }
 .sk-quiz-marks[data-verdict="right"] .sk-quiz-marks-title {

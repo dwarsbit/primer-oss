@@ -1,6 +1,14 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Braces, Check, GripVertical, MessageSquareText, Plus, X } from "lucide-react";
 import type {
+  QuestionCheckResponse,
   TeacherExercise,
   TeacherQuestion,
   TeacherQuizItem,
@@ -17,6 +25,9 @@ import {
   TextWithMath,
   useSortableRow,
 } from "@scholarkit/quiz";
+
+// The engines and editors of Automata and Logic load with the first question that needs them.
+const WorkedFields = lazy(() => import("./WorkedFields"));
 
 type Of<K extends TeacherQuestion["kind"]> = Extract<TeacherQuestion, { kind: K }>;
 
@@ -601,9 +612,13 @@ function MatchFields({
 /** A question's answer, in its kind's own fields. */
 function AnswerFields({
   question,
+  before,
+  check,
   onChange,
 }: {
   question: TeacherQuestion;
+  before: readonly TeacherQuestion[];
+  check: QuestionCheckResponse | undefined;
   onChange: (question: TeacherQuestion) => void;
 }): ReactNode {
   switch (question.kind) {
@@ -631,6 +646,23 @@ function AnswerFields({
       return <OrderFields question={question} onChange={onChange} />;
     case "match":
       return <MatchFields question={question} onChange={onChange} />;
+    default:
+      return (
+        <Suspense
+          fallback={
+            <p className="text-xs text-muted-foreground" role="status">
+              {t("Loading…")}
+            </p>
+          }
+        >
+          <WorkedFields
+            question={question}
+            before={before}
+            check={check}
+            onChange={onChange}
+          />
+        </Suspense>
+      );
   }
 }
 
@@ -640,11 +672,17 @@ export const mathHint = () =>
 /** Everything to write for one question. */
 export function QuestionFields({
   question,
+  before,
+  check,
   picture,
   fresh,
   onChange,
 }: {
   question: TeacherQuestion;
+  /** The questions before it in its exercise. */
+  before: readonly TeacherQuestion[];
+  /** What our engines say of it, when they mark it. */
+  check: QuestionCheckResponse | undefined;
   /** The question's picture, under its text. */
   picture: ReactNode;
   /** Just added: the first field takes the focus. */
@@ -663,7 +701,12 @@ export function QuestionFields({
         onChange={(prompt) => onChange({ ...question, prompt })}
       />
       {picture}
-      <AnswerFields question={question} onChange={onChange} />
+      <AnswerFields
+        question={question}
+        before={before}
+        check={check}
+        onChange={onChange}
+      />
       <div className="grid gap-3 sm:grid-cols-2">
         <Area
           label={t("Why it's right, shown after answering")}

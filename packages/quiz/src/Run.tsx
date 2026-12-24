@@ -1,10 +1,11 @@
-import type {
-  AskedAnswer,
-  AskedExercise,
-  AskedItem,
-  AskedQuestion,
-  AskedResult,
-  QuizReveal,
+import {
+  isWorked,
+  type AskedAnswer,
+  type AskedExercise,
+  type AskedItem,
+  type AskedQuestion,
+  type AskedResult,
+  type QuizReveal,
 } from "@scholarkit/contracts";
 import { t, tn } from "@scholarkit/i18n";
 import {
@@ -25,8 +26,12 @@ import {
   type AskedDraft,
 } from "./asked-answers";
 import { AskedInput, AskedMarks, Picture } from "./Asked";
-import { Hint } from "./Question";
+import { kindLabel } from "./kinds";
+import { Beside, Problem } from "./Beside";
+import { Hint, promptOf } from "./Question";
 import { TextWithMath } from "./Tex";
+import { isLarge } from "./worked/answers";
+import { EarlierWork, Given } from "./worked/Worked";
 
 /** An answer the student gave; `result` is null until the right answers show. */
 export type RunAnswer = {
@@ -63,6 +68,17 @@ const workOf = (items: AskedItem[], answers: RunAnswer[]): Record<string, Work> 
 
 const same = (a: AskedAnswer | null, b: AskedAnswer | null) =>
   JSON.stringify(a) === JSON.stringify(b);
+
+/** The letter of the part a question follows, when its exercise has it. */
+const earlierOf = (question: AskedQuestion, item: AskedItem): string | undefined => {
+  if (!("follows" in question) || !question.follows) return undefined;
+  const n = questionsIn(item).findIndex(({ id }) => id === question.follows);
+  return n < 0 ? undefined : partLetter(n);
+};
+
+/** An exercise with work in it, such as a drawing, has its parts beside that work. */
+const goesBeside = (item: AskedItem): item is AskedExercise =>
+  item.kind === "exercise" && item.parts.some(isWorked);
 
 /**
  * A teacher's quiz as a student takes it: a question or an exercise at a time, then how it went.
@@ -106,15 +122,18 @@ export function QuizRun({
   const questions = items.flatMap(questionsIn);
   const [work, setWork] = useState<Record<string, Work>>(() => workOf(items, answers));
   // A quiz gone on with opens at the first question without an answer.
+  const isOpen = ({ id }: AskedQuestion) => !answers.some((one) => one.id === id);
   const [at, setAt] = useState(() => {
     if (finished) return items.length;
-    const open = items.findIndex((item) =>
-      questionsIn(item).some((question) => !answers.some((a) => a.id === question.id)),
-    );
+    const open = items.findIndex((item) => questionsIn(item).some(isOpen));
     return open < 0 ? Math.max(0, items.length - 1) : open;
   });
+  /** The part at hand, in an exercise that shows one at a time. */
+  const [part, setPart] = useState(() =>
+    items[at] ? Math.max(0, questionsIn(items[at]).findIndex(isOpen)) : 0,
+  );
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const done = at >= items.length;
 
   // The next question starts at its top, where a screen reader goes on reading.
@@ -124,9 +143,13 @@ export function QuizRun({
     if (!moved.current) return;
     top.current?.focus({ preventScroll: true });
     top.current?.scrollIntoView({ block: "nearest" });
-  }, [at]);
-  const move = (to: number) => {
+  }, [at, part]);
+  const goTo = (to: number) => {
     moved.current = true;
+    setPart(to);
+  };
+  const move = (to: number) => {
+    goTo(0);
     setAt(to);
   };
 
@@ -136,11 +159,11 @@ export function QuizRun({
   /** Runs one request, and says what went wrong with it. */
   const sending = async (run: () => Promise<void>) => {
     setBusy(true);
-    setProblem(null);
+    setFailure(null);
     try {
       await run();
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
+      setFailure(error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
@@ -207,7 +230,7 @@ export function QuizRun({
             onMet={(question, ticked) => void met(question, ticked)}
           />
         )}
-        {problem && <Problem text={problem} />}
+        {failure && <Failure text={failure} />}
         {after}
         {!waiting && (
           <div className="sk-quiz-actions">
@@ -258,12 +281,24 @@ export function QuizRun({
       </button>
     </>
   );
-  const ask = (question: AskedQuestion, letter?: string) => (
+  const ask = (
+    question: AskedQuestion,
+    letter?: string,
+    own: ReactNode = letter ? null : moves,
+    side?: ReactNode,
+  ) => (
     <Asked
       key={question.id}
       question={question}
       letter={letter}
-      moves={letter ? null : moves}
+      earlier={earlierOf(question, item)}
+      follows={
+        "follows" in question && question.follows
+          ? work[question.follows]?.draft
+          : undefined
+      }
+      side={side}
+      moves={own}
       work={work[question.id]!}
       check={reveal === "each"}
       busy={busy}
@@ -272,6 +307,13 @@ export function QuizRun({
       onMet={(ticked) => void met(question, ticked)}
     />
   );
+  const markOfPart = ({ id }: AskedQuestion) => {
+    const { result, sent } = work[id]!;
+    return result?.verdict ?? (sent ? "given" : undefined);
+  };
+  const beside = goesBeside(item);
+  const now = beside ? item.parts[part] : undefined;
+  const onward = beside && part + 1 < item.parts.length;
   return (
     <div className="sk-quiz-run">
       {at === 0 && before}
@@ -279,12 +321,48 @@ export function QuizRun({
       <div ref={top} tabIndex={-1} className="sk-quiz-run-top">
         <div className="sk-quiz-kind">
           <Icon size={14} aria-hidden />
-          <span>{t(label)}</span>
+          <span>
+            {item.kind === "exercise" || !isWorked(item) ? t(label) : kindLabel(item)}
+          </span>
           <span className="sk-quiz-run-count">
             {t("{number} of {count}", { number: at + 1, count: items.length })}
           </span>
         </div>
-        {item.kind === "exercise" ? (
+        {beside && now ? (
+          ask(
+            now,
+            partLetter(part),
+            onward ? (
+              <button
+                type="button"
+                className="sk-quiz-button"
+                data-primary={
+                  (reveal === "each"
+                    ? work[now.id]!.sent
+                    : askedAnswerOf(work[now.id]!.draft)) !== null || undefined
+                }
+                disabled={busy}
+                onClick={() => goTo(part + 1)}
+              >
+                {t("Go to part {letter}", { letter: partLetter(part + 1) })}
+              </button>
+            ) : (
+              moves
+            ),
+            <Problem
+              title={item.title}
+              text={item.text}
+              picture={item.picture}
+              parts={item.parts.map((one) => ({
+                id: one.id,
+                prompt: promptOf(one),
+                mark: markOfPart(one),
+              }))}
+              at={part}
+              onAt={goTo}
+            />,
+          )
+        ) : item.kind === "exercise" ? (
           <>
             <ExerciseText exercise={item} />
             {item.parts.map((part, n) => ask(part, partLetter(n)))}
@@ -293,14 +371,16 @@ export function QuizRun({
           ask(item)
         )}
       </div>
-      {problem && <Problem text={problem} />}
+      {failure && <Failure text={failure} />}
       {/* A question on its own has these beside Check answer. */}
-      {item.kind === "exercise" && <div className="sk-quiz-actions">{moves}</div>}
+      {item.kind === "exercise" && !beside && (
+        <div className="sk-quiz-actions">{moves}</div>
+      )}
     </div>
   );
 }
 
-function Problem({ text }: { text: string }) {
+function Failure({ text }: { text: string }) {
   return (
     <p className="sk-quiz-problem" role="alert">
       {text}
@@ -325,6 +405,9 @@ export function ExerciseText({ exercise }: { exercise: AskedExercise }) {
 function Asked({
   question,
   letter,
+  earlier,
+  follows,
+  side,
   moves,
   work,
   check,
@@ -336,6 +419,12 @@ function Asked({
   question: AskedQuestion;
   /** The part of an exercise it is. */
   letter?: string;
+  /** The letter of the part it follows. */
+  earlier?: string;
+  /** What the student has in that part. */
+  follows?: AskedDraft;
+  /** What stands beside the work, with the question in it: a problem with its parts. */
+  side?: ReactNode;
   /** The buttons to go on or back, for a question on a page of its own. */
   moves: ReactNode;
   work: Work;
@@ -348,11 +437,19 @@ function Asked({
 }) {
   const [hint, setHint] = useState(false);
   const answered = check && work.sent !== null;
-  return (
-    <div className="sk-quiz-asked" data-part={letter}>
-      <Prompt question={question} letter={letter} />
+  const asked = (
+    <>
+      {!side && <Prompt question={question} letter={letter} />}
       <Picture picture={question.picture} />
+      {isWorked(question) && <Given question={question} />}
+      {earlier && follows && isWorked(follows) && (
+        <EarlierWork draft={follows} letter={earlier} />
+      )}
       {hint && <Hint hint={question.hint} />}
+    </>
+  );
+  const answer = (
+    <>
       <AskedInput
         question={question}
         draft={work.draft}
@@ -366,6 +463,7 @@ function Asked({
           result={work.result}
           onMet={onMet}
           busy={busy}
+          earlier={earlier}
         />
       )}
       {(!answered || moves) && (
@@ -395,16 +493,34 @@ function Asked({
           )}
         </div>
       )}
+    </>
+  );
+  return (
+    <div className="sk-quiz-asked" data-part={side ? undefined : letter}>
+      {side ? (
+        <Beside side={side}>
+          {asked}
+          {answer}
+        </Beside>
+      ) : isLarge(question) && !letter ? (
+        <Beside side={asked}>{answer}</Beside>
+      ) : (
+        <>
+          {asked}
+          {answer}
+        </>
+      )}
     </div>
   );
 }
 
 function Prompt({ question, letter }: { question: AskedQuestion; letter?: string }) {
-  if (!question.prompt.trim() && !letter) return null;
+  const prompt = promptOf(question);
+  if (!prompt.trim() && !letter) return null;
   return (
     <p className="sk-quiz-prompt sk-quiz-text">
       {letter && <b className="sk-quiz-letter">{letter}</b>}
-      <TextWithMath text={question.prompt} />
+      <TextWithMath text={prompt} />
     </p>
   );
 }
@@ -495,6 +611,7 @@ function Outcomes({
                 item.kind === "exercise" ? `${n + 1}${partLetter(part)}` : `${n + 1}`
               }
               exercise={item.kind === "exercise" ? item : null}
+              earlier={earlierOf(question, item)}
               question={question}
               work={mine}
               opened={mine.result !== null && opened(mine.result)}
@@ -512,6 +629,7 @@ function Outcomes({
 function OutcomeRow({
   number,
   exercise,
+  earlier,
   question,
   work,
   opened,
@@ -521,6 +639,8 @@ function OutcomeRow({
   number: string;
   /** The exercise it is a part of. */
   exercise: AskedExercise | null;
+  /** The letter of the part it follows. */
+  earlier?: string;
   question: AskedQuestion;
   work: Work;
   opened: boolean;
@@ -532,7 +652,7 @@ function OutcomeRow({
   const [open, setOpen] = useState(opened);
   const { icon: Icon, name } = MARKS[verdict];
   const title =
-    question.prompt.trim() ||
+    promptOf(question).trim() ||
     (question.kind === "blanks" ? question.parts.join("___") : "");
   return (
     <li className="sk-quiz-outcome-row" data-mark={verdict}>
@@ -558,6 +678,7 @@ function OutcomeRow({
         <div className="sk-quiz-outcome-body">
           {exercise && <ExerciseText exercise={exercise} />}
           <Picture picture={question.picture} />
+          {isWorked(question) && <Given question={question} />}
           <AskedInput
             question={question}
             draft={work.draft}
@@ -565,7 +686,13 @@ function OutcomeRow({
             disabled
             result={result}
           />
-          <AskedMarks question={question} result={result} onMet={onMet} busy={busy} />
+          <AskedMarks
+            question={question}
+            result={result}
+            onMet={onMet}
+            busy={busy}
+            earlier={earlier}
+          />
         </div>
       )}
     </li>

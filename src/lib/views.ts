@@ -1,6 +1,6 @@
 /**
  * Primer's addresses: Today at /, Review at /review (?deck=<id> for one deck), the cards at
- * /cards?deck=<id>, the exams at /exams, a course at /courses?course=<path>, and
+ * /cards?deck=<id>, the exams at /exams, the drills at /drills (?drill=<kind>&level=<1|2|3>), a course at /courses?course=<path>, and
  * Practice on a topic at /practice?course=<path>&topic=<id>&style=<practice|exam|quick>. Waypoint's
  * Practice in Primer links to Practice for a topic, with `degree=<id>` for the degree to open, so
  * its fields are search parameters that a course's path can be in whole.
@@ -16,6 +16,8 @@
  * /to-grade, and what one class handed in at /to-grade/<share>?student=<id>.
  */
 
+import type { DrillKind } from "@scholarkit/contracts";
+import { isDrill, type DrillLevel } from "./drills";
 import type { QuizStyle } from "./quiz-master";
 
 export type View =
@@ -23,6 +25,7 @@ export type View =
   | { kind: "review"; deck: string | null }
   | { kind: "cards"; deck: string | null }
   | { kind: "exams" }
+  | { kind: "drills"; drill: DrillKind | null; level: DrillLevel }
   | { kind: "course"; course: string }
   | { kind: "practice"; course: string; topic: string; style: QuizStyle }
   | { kind: "quizzes" }
@@ -111,6 +114,15 @@ export function viewOf(path: string, search = ""): View {
   if (first === "keep" && query.get("try"))
     return { kind: "keep", attempt: query.get("try")! };
   if (first === "exams") return { kind: "exams" };
+  if (first === "drills") {
+    const drill = query.get("drill");
+    const level = Number(query.get("level"));
+    return {
+      kind: "drills",
+      drill: isDrill(drill) ? drill : null,
+      level: level === 2 || level === 3 ? level : 1,
+    };
+  }
   if (first === "review") return { kind: "review", deck: query.get("deck") || null };
   if (first === "cards") return { kind: "cards", deck: query.get("deck") || null };
   if (first === "courses" && course) return { kind: "course", course };
@@ -151,6 +163,13 @@ export function pathOf(view: View): string {
   switch (view.kind) {
     case "exams":
       return "/exams";
+    case "drills":
+      return view.drill
+        ? `/drills?${new URLSearchParams({
+            drill: view.drill,
+            level: String(view.level),
+          }).toString()}`
+        : "/drills";
     case "quizzes":
       return "/quizzes";
     case "quiz":

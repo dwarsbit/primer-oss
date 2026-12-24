@@ -35,6 +35,7 @@ const choice: QuizMasterQuestion = {
   show: [],
   point: "P",
   hint: null,
+  problem: null,
   choices: ["One", "Two", "Three"],
   multiple: true,
 };
@@ -94,6 +95,7 @@ describe("answering", () => {
       why: "Fit, check, report.",
       key: { kind: "order", order: [1, 2, 0] },
       from: null,
+      found: null,
     };
     const page = render(<Marks question={order} result={result} />);
     expect(page.querySelector("[data-verdict]")!.getAttribute("data-verdict")).toBe(
@@ -121,6 +123,7 @@ describe("answering", () => {
       why: "Because two.",
       key: { kind: "number", value: 2, unit: "m", tolerance: 0 },
       from: null,
+      found: null,
     };
     const page = render(
       <Marks

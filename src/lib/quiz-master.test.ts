@@ -11,8 +11,11 @@ import {
   examMaterial,
   examTopics,
   markedWork,
+  followed,
   nextLevel,
+  nextPart,
   nextQuestion,
+  partsOf,
   quizMasterChecks,
   scoreOf,
   startLevel,
@@ -80,6 +83,7 @@ const question = (
         show: [],
         point: `Point ${id}`,
         hint: null,
+        problem: null,
         kind,
         choices: ["a", "b"],
         multiple: false,
@@ -92,6 +96,7 @@ const question = (
         show: [],
         point: `Point ${id}`,
         hint: null,
+        problem: null,
         kind,
       };
 
@@ -114,6 +119,7 @@ const asked = (
           why: "",
           key: { kind: "short", text: "" },
           from: null,
+          found: null,
         } satisfies QuizMasterResult),
 });
 
@@ -158,6 +164,27 @@ describe("the quiz master", () => {
     expect(nextQuestion(questions, ["q3"], 2)?.id).toBe("q2");
     expect(nextQuestion(questions, ["q1", "q2", "q3"], 1)?.id).toBe("q4");
     expect(nextQuestion(questions, ["q1", "q2", "q3", "q4"], 1)).toBe(null);
+  });
+
+  it("goes through a problem part by part, once it is started", () => {
+    const part = (id: string, at: number, level: number) => ({
+      ...question(id, level),
+      problem: { id: "p", at, of: 3, title: "", text: "Words." },
+    });
+    const parts = [part("a", 0, 1), part("b", 1, 3), part("c", 2, 1)];
+    const questions = [parts[2]!, question("q1", 1), parts[1]!, parts[0]!];
+    expect(partsOf(questions, parts[1]!).map(({ id }) => id)).toEqual(["a", "b", "c"]);
+    expect(partsOf(questions, questions[1]!)).toEqual([]);
+    expect(nextPart(questions, parts[2]!)).toBeNull();
+    // It never starts in the middle, whatever the level.
+    expect(nextQuestion(questions, ["q1"], 3)?.id).toBe("a");
+    expect(nextQuestion(questions, ["q1", "a"], 1)?.id).toBe("b");
+    expect(nextQuestion(questions, ["q1", "a", "b"], 3)?.id).toBe("c");
+    expect(nextQuestion(questions, ["q1", "a", "b", "c"], 1)).toBeNull();
+    // With room for one more question, the problem waits, unless it is all there is.
+    expect(nextQuestion(questions, [], 1, 1)?.id).toBe("q1");
+    expect(nextQuestion(parts, [], 1, 1)?.id).toBe("a");
+    expect(followed(questions[1]!)).toBeNull();
   });
 
   it("counts right on the second try as partly, and an unanswered question as wrong", () => {
@@ -298,7 +325,7 @@ describe("the quiz master", () => {
   it("leaves sketches out without a pen or mouse", () => {
     expect(answerableKinds(true)).toContain("sketch");
     expect(answerableKinds(false)).not.toContain("sketch");
-    expect(answerableKinds(false)).toHaveLength(7);
+    expect(answerableKinds(false)).toHaveLength(13);
   });
 
   it("shows the time left as minutes and seconds", () => {

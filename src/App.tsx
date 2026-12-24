@@ -10,6 +10,7 @@ import {
 import {
   ArrowLeft,
   FileText,
+  Dumbbell,
   GraduationCap,
   Inbox,
   Layers,
@@ -56,6 +57,7 @@ import {
 } from "@scholarkit/account-menu/addresses";
 import { dayOf, daysBetween, type Course, type Day } from "@scholarkit/degree/year";
 import { useWaypointDegree } from "@/lib/degree";
+import { useWorked } from "@/lib/worked";
 import { deckFor } from "@/lib/cards";
 import { courseColor } from "@/lib/labels";
 import { server } from "@/lib/server";
@@ -77,6 +79,7 @@ import { Assignments } from "./components/Assignments";
 import { Cards } from "./components/Cards";
 import { ClassPage, NewClassDialog } from "./components/ClassPage";
 import { CourseView } from "./components/CourseView";
+import { Drills } from "./components/Drills";
 import { Exams } from "./components/Exams";
 import { GradingPage } from "./components/GradingPage";
 import { Header } from "./components/Header";
@@ -272,6 +275,7 @@ function Shell({
   const [classes, setClasses] = useState<PrimerClassesResponse | null>(null);
   const [newClass, setNewClass] = useState(false);
   const upgrade = useUpgrade();
+  const worked = useWorked();
   const refreshClasses = useCallback(
     () => server.classes().then(setClasses, () => undefined),
     [],
@@ -366,8 +370,8 @@ function Shell({
   const exams = useMemo(() => comingExams(courses, today), [courses, today]);
   const weakIn = useMemo(() => spotsByCourse(spots), [spots]);
 
-  // Writing quizzes needs no study plan, so it doesn't wait for one.
-  if (side === "practice" && view.kind !== "keep") {
+  // Writing quizzes and drills need no study plan, so they don't wait for one.
+  if (side === "practice" && view.kind !== "keep" && view.kind !== "drills") {
     if (id && degree.state === "loading") return <Loading problem={null} />;
     if (degree.state === "failed") return <Loading problem={degree.problem} />;
   }
@@ -416,6 +420,7 @@ function Shell({
       pathOf(target) === pathOf(view) ||
       ((target.kind === "review" || target.kind === "cards") &&
         target.kind === view.kind) ||
+      (target.kind === "drills" && view.kind === "drills") ||
       (target.kind === "quizzes" && view.kind === "quiz") ||
       (target.kind === "assignments" && view.kind === "assignment") ||
       (target.kind === "to-grade" && view.kind === "grading") ||
@@ -566,6 +571,16 @@ function Shell({
         {header(t("Cards"))}
         <div className="flex-1" />
       </>
+    );
+  } else if (view.kind === "drills") {
+    page = (
+      <Drills
+        key={`${view.drill}\n${view.level}`}
+        header={header}
+        drill={view.drill}
+        level={view.level}
+        on={worked}
+      />
     );
   } else if (!id) {
     page = (
@@ -778,6 +793,12 @@ function Shell({
                     "{count} exams in the next four weeks",
                   ),
                 )}
+                {worked &&
+                  row(
+                    { kind: "drills", drill: null, level: 1 },
+                    t("Drills"),
+                    <Dumbbell aria-hidden />,
+                  )}
                 {named && (
                   <>
                     <div className="px-1 pt-4 pb-1">

@@ -30,6 +30,7 @@ const RATING_LABELS: Record<PrimerRating, () => string> = {
 
 /** What a card's source is called on the card and in the list. */
 export function sourceLabel(source: PrimerCardSource | null): string {
+  if (source?.addedBy) return t("Added by {app}", { app: source.addedBy });
   switch (source?.kind) {
     case "practice":
       return t("Kept from practice");

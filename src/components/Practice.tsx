@@ -11,10 +11,11 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type {
-  WaypointQuizSourceState,
-  QuizKind,
-  QuizMasterPart,
+import {
+  isWorked,
+  type WaypointQuizSourceState,
+  type QuizKind,
+  type QuizMasterPart,
 } from "@scholarkit/contracts";
 import {
   moreAssistantOffer,
@@ -63,6 +64,7 @@ import type {
   TrackerItem,
 } from "@scholarkit/degree/year";
 import { quizOffer } from "@/lib/upgrade-offers";
+import { useWorked } from "@/lib/worked";
 import { useOpenSource } from "@/lib/use-open-source";
 import { QuizMaster } from "./QuizMaster";
 import { KeepCard, type KeepCards } from "./KeepCard";
@@ -154,7 +156,14 @@ export function Practice({
   const [attempt, setAttempt] = useState(0);
   const [writing, setWriting] = useState<QuizCandidate[] | null>(null);
   const [style, setStyle] = useState<QuizStyle>(initialStyle);
-  const [kinds, setKinds] = useState<QuizKind[]>(() => answerableKinds());
+  const worked = useWorked() ?? false;
+  // The kinds off at first are the ones a person can't answer here.
+  const [off, setOff] = useState<QuizKind[]>(() => {
+    const answerable = answerableKinds();
+    return KIND_ORDER.filter((kind) => !answerable.includes(kind));
+  });
+  const offered = KIND_ORDER.filter((kind) => worked || !isWorked({ kind }));
+  const kinds = offered.filter((kind) => !off.includes(kind));
   const exam = useMemo(() => examFor(asked.course, asked.topic, today), [asked, today]);
   const examList = useMemo(
     () => (exam ? examTopics(asked.course, exam, asked.topic) : []),
@@ -313,7 +322,10 @@ export function Practice({
       style={style}
       onStyle={setStyle}
       kinds={kinds}
-      onKinds={setKinds}
+      offered={worked ? KIND_ORDER : KIND_ORDER.filter((kind) => !isWorked({ kind }))}
+      onKind={(kind, on) =>
+        setOff(on ? off.filter((one) => one !== kind) : [...off, kind])
+      }
       exam={exam}
       examTopics={examList.length}
     />
@@ -637,14 +649,17 @@ function StartOptions({
   style,
   onStyle,
   kinds,
-  onKinds,
+  offered,
+  onKind,
   exam,
   examTopics,
 }: {
   style: QuizStyle;
   onStyle: (style: QuizStyle) => void;
   kinds: QuizKind[];
-  onKinds: (kinds: QuizKind[]) => void;
+  /** Every kind this server asks. */
+  offered: readonly QuizKind[];
+  onKind: (kind: QuizKind, on: boolean) => void;
   exam: Deadline | null;
   examTopics: number;
 }) {
@@ -724,7 +739,7 @@ function StartOptions({
         <>
           <p className="mt-4 font-medium">{t("Kinds of question")}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {KIND_ORDER.map((kind) => {
+            {offered.map((kind) => {
               const { label, icon: Icon } = KINDS[kind];
               const on = kinds.includes(kind);
               return (
@@ -734,9 +749,7 @@ function StartOptions({
                   aria-pressed={on}
                   // At least one kind stays on.
                   disabled={on && kinds.length === 1}
-                  onClick={() =>
-                    onKinds(on ? kinds.filter((one) => one !== kind) : [...kinds, kind])
-                  }
+                  onClick={() => onKind(kind, !on)}
                   className={cn(
                     "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium",
                     on

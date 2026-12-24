@@ -11,6 +11,7 @@ import {
   newQuestion,
   removeItem,
   spotOf,
+  unfinished,
 } from "./quiz-edit";
 
 const quiz = () => {
@@ -74,6 +75,35 @@ describe("editing a quiz", () => {
     expect(
       new Set([copy, ...copy.parts, exercise, ...exercise.parts].map((o) => o.id)).size,
     ).toBe(6);
+  });
+
+  it("keeps a copied part on the copy of the part it builds on", () => {
+    const first = newQuestion("automaton");
+    const next = { ...newQuestion("language"), follows: first.id };
+    const copy = copyItem({ ...newExercise(), parts: [first, next] });
+    expect(copy.parts[1]).toMatchObject({ follows: copy.parts[0]!.id });
+    // On its own the question it built on is still there.
+    expect(copyItem(next)).toMatchObject({ follows: first.id });
+  });
+
+  it("says what isn't finished once, what is missing first", () => {
+    const empty = newQuestion("proof");
+    const invalid = {
+      ...newQuestion("proof"),
+      prompt: "Prove it.",
+      premises: ["P"],
+      conclusion: "Q",
+    };
+    const content = { description: "", items: [empty, invalid] };
+    const says = { problem: "not_valid" as const, key: null, versions: [] };
+    const checks = new Map([
+      [empty.id, says],
+      [invalid.id, says],
+    ]);
+    const found = unfinished(content, checks);
+    expect(found.map(({ id }) => id)).toEqual([empty.id, invalid.id]);
+    expect(found[0]!.problem).not.toBe("not_valid");
+    expect(found[1]!.problem).toBe("not_valid");
   });
 
   it("names a question by its first line, blanks left open", () => {

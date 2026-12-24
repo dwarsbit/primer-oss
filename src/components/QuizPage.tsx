@@ -10,7 +10,6 @@ import { ArrowLeft, Eye, LoaderCircle, Share2 } from "lucide-react";
 import {
   PRIMER_QUIZ_MOST_QUESTIONS,
   questionsOf,
-  quizProblems,
   type AskedItem,
   type AskedResult,
   type TeacherQuestion,
@@ -28,11 +27,12 @@ import { cn } from "@scholarkit/editor/lib/cn";
 import { t, tn } from "@scholarkit/i18n";
 import { QuizRun, type RunAnswer } from "@scholarkit/quiz";
 import { askedIn } from "@/lib/draft-questions";
-import { newId, quizWaiting } from "@/lib/quiz-edit";
+import { newId, quizWaiting, unfinished, type WorkChecks } from "@/lib/quiz-edit";
 import { QuizSaver, type SaveState } from "@/lib/quiz-saver";
 import { server } from "@/lib/server";
 import { draftQuestionsOffer } from "@/lib/upgrade-offers";
 import { go, pathOf, type View } from "@/lib/views";
+import { useWorkChecks } from "@/lib/work-checks";
 import { Crumbs } from "./Crumbs";
 import { DraftQuestions } from "./DraftQuestions";
 import { Publish, Saved, SaveNotice, useKeepSaved } from "./DraftParts";
@@ -148,6 +148,7 @@ function Quiz({
     [saver],
   );
 
+  const checks = useWorkChecks(content);
   const changed = useKeepSaved(saver, onChanged);
 
   /** Puts drafted or imported questions after the others, their pictures uploaded first. */
@@ -223,7 +224,7 @@ function Quiz({
   const dialog = sharing && (
     <ShareDialog
       quiz={{ id: quiz.id, title }}
-      waiting={quizWaiting(content)}
+      waiting={quizWaiting(content, checks)}
       revision={revision}
       onChanged={(published) => {
         if (published !== undefined)
@@ -277,7 +278,7 @@ function Quiz({
           </button>,
         )}
         <div className="page-body">
-          <Try quiz={quiz} content={content} saver={saver} />
+          <Try quiz={quiz} content={content} checks={checks} saver={saver} />
         </div>
       </>
     );
@@ -310,7 +311,7 @@ function Quiz({
       </div>
       {shared && behind && (
         <Publish
-          waiting={waitingText(quizProblems(content).length)}
+          waiting={waitingText(unfinished(content, checks).length)}
           onPublish={async () => {
             const at = await revision();
             await server.publishQuiz(quiz.id, at);
@@ -322,6 +323,7 @@ function Quiz({
       <div className="page-body">
         <QuizEditor
           content={content}
+          checks={checks}
           onEdit={edit}
           addPicture={(file) => server.addQuizPicture(quiz.id, file)}
           shuffle={shuffle}
@@ -358,10 +360,10 @@ function Quiz({
 }
 
 /** Why its changes can't be published yet, or null when they can. */
-const waitingText = (unfinished: number) =>
-  unfinished > 0
+const waitingText = (open: number) =>
+  open > 0
     ? tn(
-        unfinished,
+        open,
         "Students don't have your changes yet. Finish one question to publish them.",
         "Students don't have your changes yet. Finish {count} questions to publish them.",
       )
@@ -396,10 +398,12 @@ function Tabs({ quiz, page }: { quiz: string; page: QuizView["page"] }) {
 function Try({
   quiz,
   content,
+  checks,
   saver,
 }: {
   quiz: TeacherQuiz;
   content: TeacherQuizContent;
+  checks: WorkChecks;
   saver: QuizSaver;
 }) {
   const [items, setItems] = useState<AskedItem[] | null>(null);
@@ -429,14 +433,14 @@ function Try({
 
   // Questions that aren't finished can't be answered: they stay out, and the page says so.
   const { ready, left } = useMemo(() => {
-    const broken = new Set(quizProblems(content).map((one) => one.id));
+    const broken = new Set(unfinished(content, checks).map((one) => one.id));
     const kept = (items ?? []).flatMap((item): AskedItem[] => {
       if (item.kind !== "exercise") return broken.has(item.id) ? [] : [item];
       const parts = item.parts.filter((part) => !broken.has(part.id));
       return parts.length ? [{ ...item, parts }] : [];
     });
     return { ready: kept, left: broken.size };
-  }, [items, content]);
+  }, [items, content, checks]);
 
   if (problem || !items)
     return (
@@ -481,7 +485,16 @@ function Try({
           </>
         }
         onAnswer={async (question, answer) => {
-          const result = await server.markPreview(quiz.id, question, answer);
+          const before = ready
+            .flatMap((item) => (item.kind === "exercise" ? item.parts : [item]))
+            .find(({ id }) => id === question);
+          const follows = before && "follows" in before ? before.follows : null;
+          const result = await server.markPreview(
+            quiz.id,
+            question,
+            answer,
+            follows ? (marked.current.get(follows)?.answer ?? null) : null,
+          );
           marked.current.set(question, { id: question, answer, result });
           return result;
         }}

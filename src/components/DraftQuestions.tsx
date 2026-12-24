@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, FileText, LoaderCircle } from "lucide-react";
 import {
+  isWorked,
   QUIZ_DRAFT_COUNTS,
   teacherQuestionKinds,
   type TeacherQuestionKind,
@@ -20,6 +21,7 @@ import {
   type DraftSource,
 } from "@/lib/draft-questions";
 import type { FoundQuestion } from "@/lib/import/found";
+import { useWorked } from "@/lib/worked";
 import {
   MOST_PICKED,
   quizCandidates,
@@ -71,7 +73,10 @@ export function DraftQuestions({
   const from = chosen || (projects?.[0] ? `project:${projects[0].id}` : "");
   const [topicId, setTopicId] = useState(likely?.topic?.id ?? "");
   const [about, setAbout] = useState(title);
-  const [kinds, setKinds] = useState<TeacherQuestionKind[]>([...teacherQuestionKinds]);
+  const worked = useWorked();
+  const offered = teacherQuestionKinds.filter((kind) => worked || !isWorked({ kind }));
+  const [off, setOff] = useState<TeacherQuestionKind[]>([]);
+  const kinds = offered.filter((kind) => !off.includes(kind));
   const [count, setCount] = useState<number>(6);
   const [filter, setFilter] = useState("");
   const [sources, setSources] = useState<Sources | null>(null);
@@ -412,7 +417,7 @@ export function DraftQuestions({
           <fieldset>
             <legend className="quiz-label">{t("Kinds of question")}</legend>
             <div className="mt-1 flex flex-wrap gap-1.5">
-              {teacherQuestionKinds.map((kind) => {
+              {offered.map((kind) => {
                 const { label, icon: Icon } = ASKED_KINDS[kind];
                 const on = kinds.includes(kind);
                 return (
@@ -422,11 +427,7 @@ export function DraftQuestions({
                     className={cn("quiz-pill", on && "quiz-pill-on")}
                     aria-pressed={on}
                     onClick={() =>
-                      setKinds(
-                        teacherQuestionKinds.filter((one) =>
-                          one === kind ? !on : kinds.includes(one),
-                        ),
-                      )
+                      setOff(on ? [...off, kind] : off.filter((one) => one !== kind))
                     }
                   >
                     <Icon aria-hidden />

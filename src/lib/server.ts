@@ -1,4 +1,8 @@
 import type {
+  DrillAnswerResponse,
+  DrillRequest,
+  DrillResponse,
+  WorkedResponse,
   WaypointQuizRequest,
   WaypointQuizResponse,
   WaypointQuizSourcesRequest,
@@ -41,6 +45,8 @@ import type {
   PrimerClassRequest,
   PrimerClassesResponse,
   PrimerClassResponse,
+  QuestionCheckRequest,
+  QuestionCheckResponse,
   QuizAttempt,
   QuizDraftsRequest,
   QuizDraftsResponse,
@@ -264,14 +270,21 @@ export class PrimerServer extends AccountServer implements QuizServer {
     id: string,
     question: string,
     answer: AskedAnswer,
+    /** The answer to the part it follows. */
+    earlier: AskedAnswer | null = null,
   ): Promise<AskedResult> {
     return (
       await this.call<{ result: AskedResult }>(
         "POST",
         `/api/primer/quizzes/${encodeURIComponent(id)}/preview`,
-        { json: { id: question, answer } },
+        { json: { id: question, answer, earlier } },
       )
     ).result;
+  }
+
+  /** Whether a question that our engines mark works, with a right answer to it. */
+  checkQuestion(request: QuestionCheckRequest): Promise<QuestionCheckResponse> {
+    return this.call("POST", "/api/primer/questions/check", { json: request });
   }
 
   /** The draft as it is now becomes what students get, everywhere the quiz is shared. */
@@ -493,6 +506,20 @@ export class PrimerServer extends AccountServer implements QuizServer {
     request: QuizMasterAnswerRequest,
   ): Promise<QuizMasterAnswerResponse> {
     return this.call("POST", "/api/primer/quiz-master/answer", { json: request });
+  }
+
+  /** Whether this server asks questions that our engines check, drills with them. */
+  async worked(): Promise<boolean> {
+    return (await this.call<WorkedResponse>("GET", "/api/primer/worked")).on;
+  }
+
+  /** New drills, on every plan. */
+  drills(request: DrillRequest): Promise<DrillResponse> {
+    return this.call("POST", "/api/primer/drills", { json: request });
+  }
+
+  answerDrill(request: QuizMasterAnswerRequest): Promise<DrillAnswerResponse> {
+    return this.call("POST", "/api/primer/drills/answer", { json: request });
   }
 
   quizMasterAsk(request: QuizMasterAskRequest): Promise<QuizMasterAskResponse> {

@@ -5,6 +5,7 @@
 
 import {
   quizProblems,
+  type QuestionCheckResponse,
   type QuizProblem,
   type TeacherExercise,
   type TeacherQuestion,
@@ -23,9 +24,19 @@ export const newId = () =>
     (byte) => ID_LETTERS[byte % ID_LETTERS.length],
   ).join("");
 
+/** The answer to a question about words, before it is written. */
+const EMPTY_WORDS = {
+  language: { as: "expression" as const, text: "" },
+  shown: "no" as const,
+  accepts: [],
+  rejects: [],
+  follows: null,
+};
+
 /** An empty question, with the first rows to fill in. */
 export function newQuestion(kind: TeacherQuestionKind): TeacherQuestion {
   const base = { id: newId(), prompt: "", picture: null, hint: "", solution: "" };
+  const worked = { ...base, versions: { from: "", to: [] } };
   const choice = { text: "", right: false, note: "" };
   switch (kind) {
     case "choice":
@@ -49,6 +60,25 @@ export function newQuestion(kind: TeacherQuestionKind): TeacherQuestion {
           { left: "", right: "" },
         ],
       };
+    case "automaton":
+      return { ...worked, ...EMPTY_WORDS, kind, deterministic: false, fewest: false };
+    case "language":
+      return { ...worked, ...EMPTY_WORDS, kind, form: "expression", least: 0 };
+    case "table":
+      return {
+        ...worked,
+        kind,
+        mode: "formula",
+        premises: [],
+        conclusion: "",
+        between: true,
+      };
+    case "proof":
+      return { ...worked, kind, premises: ["", ""], conclusion: "", off: [] };
+    case "counterexample":
+      return { ...worked, kind, premises: ["", ""], conclusion: "" };
+    case "symbols":
+      return { ...worked, kind, letters: [{ letter: "", means: "" }], formula: "" };
   }
 }
 
@@ -149,13 +179,25 @@ export function moveItem(
       );
 }
 
+/** Copies of an exercise's parts. One that builds on another builds on its copy. */
+function ownParts(parts: TeacherQuestion[]): TeacherQuestion[] {
+  const ids = new Map(parts.map(({ id }) => [id, newId()]));
+  return parts.map((part) => ({
+    ...part,
+    id: ids.get(part.id)!,
+    ...("follows" in part && part.follows
+      ? { follows: ids.get(part.follows) ?? null }
+      : {}),
+  }));
+}
+
 /** A copy with ids of its own. */
 export const copyItem = <T extends TeacherQuizItem>(item: T): T =>
   item.kind === "exercise"
     ? {
         ...item,
         id: newId(),
-        parts: item.parts.map((part) => ({ ...part, id: newId() })),
+        parts: ownParts(item.parts),
       }
     : { ...item, id: newId() };
 
@@ -169,13 +211,34 @@ export function itemTitle(item: TeacherQuizItem): string {
   return text.trim().split("\n")[0]!;
 }
 
+/** What our engines say of the questions they mark, by the question's id. */
+export type WorkChecks = ReadonlyMap<string, QuestionCheckResponse>;
+
+/**
+ * What isn't finished in a quiz: what is missing, and the answers our engines can't mark. A
+ * question comes once, with the first thing to do.
+ */
+export function unfinished(content: TeacherQuizContent, checks: WorkChecks) {
+  const missing = quizProblems(content);
+  const known = new Set(missing.map(({ id }) => id));
+  return [
+    ...missing,
+    ...[...checks].flatMap(([id, { problem }]) =>
+      problem && !known.has(id) ? [{ id, problem }] : [],
+    ),
+  ];
+}
+
 /** Why a quiz can't be shared yet, or null when it can. */
-export function quizWaiting(content: TeacherQuizContent): string | null {
+export function quizWaiting(
+  content: TeacherQuizContent,
+  checks: WorkChecks,
+): string | null {
   if (!content.items.length) return t("Add a question first.");
-  const unfinished = quizProblems(content).length;
-  return unfinished
+  const open = unfinished(content, checks).length;
+  return open
     ? tn(
-        unfinished,
+        open,
         "Finish one question first. It says what it still needs.",
         "Finish {count} questions first. Each says what it still needs.",
       )
@@ -220,5 +283,27 @@ export function problemText(
       return t("No blanks yet");
     case "too_many_blanks":
       return t("Too many blanks");
+    case "unreadable":
+      return kind === "automaton" || kind === "language"
+        ? t("We can't read the answer yet")
+        : t("We can't read a formula yet");
+    case "words_differ":
+      return t("A word you tried is the other way now");
+    case "nothing_to_find":
+      return t("Its answer has no words");
+    case "too_large":
+      return t("Too large to work out");
+    case "not_valid":
+      return t("Nothing proves this: it isn't valid");
+    case "is_valid":
+      return t("It is valid, so there's no counterexample");
+    case "letters_differ":
+      return t("A letter in the answer isn't explained");
+    case "no_earlier_part":
+      return t("The part it builds on is gone or comes later");
+    case "versions_same":
+      return t("Two versions are the same");
+    case "version_wrong":
+      return t("One of the versions doesn't work");
   }
 }
