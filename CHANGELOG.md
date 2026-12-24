@@ -9,6 +9,10 @@
 - **Results**: once five students answered, see how many got each question right the first time, hardest first, and what went wrong most. You never see who answered.
 - **Classes**: give a class one page with all its quizzes, at an address that stays the same. Free and Plus have one class, Pro has no limit.
 - **Classes and Waypoint**: let a class follow a course of your study plan, and its quizzes show their week and topic. When you publish the course as a template, the due dates show in the study plans of students who follow it. In Primer, they find your quizzes under the course's topics.
+- **Student accounts**: a quiz for a class can ask students for their name, university email and, if you want, student number. They sign in with a code by email, without a password or a Scholarkit account. Quizzes without an account work as before.
+- **Results by student**: for a quiz that asks for a student account, see how each student did and what they answered, and save the list for Excel. In a class, put students on the list first to see who hasn't started.
+- **Assignments**: say what to do and what you grade on, and give it to a class. Students hand in text or a file. **To grade** has all the work that waits for you: give points and feedback, then give it back.
+- **My results**: students find every class, their results and your feedback on one page, scholark.it/results. With a Scholarkit account, they can link the two and see them on their account page. Tutorials made in Cursive show there too.
 - **Next year's class**: start a new class from an earlier one. It gets the same quizzes, not shared yet and without dates.
 - **Keep what you missed**: after a teacher's quiz, keep the questions you missed as cards, and **Review** brings them back.
 - **App list**: Primer's icon at the top left opens a list of the Scholarkit home and all six apps, so you can go from one to another.
