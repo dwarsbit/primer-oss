@@ -15,7 +15,7 @@
 - **My results**: students find every class, their results and your feedback on one page, scholark.it/results. With a Scholarkit account, they can link the two and see them on their account page. Tutorials made in Cursive show there too.
 - **Next year's class**: start a new class from an earlier one. It gets the same quizzes, not shared yet and without dates.
 - **Keep what you missed**: after a teacher's quiz, keep the questions you missed as cards, and **Review** brings them back.
-- **App list**: Primer's icon at the top left opens a list of the Scholarkit home and all six apps, so you can go from one to another.
+- **App list**: Primer's icon at the top left opens a list of the Scholarkit home and all our apps, so you can go from one to another.
 - **Help**: **Source code on GitHub** in the Help menu opens the app's public repository, where you can report a bug, suggest an idea or read the code.
 - **Practice**: exam rehearsals and quick checks no longer fail with an error while the assistant writes them.
 - **Account menu**: shows this month's cloud compile on Free and this week's on Plus, with the date it starts again. What's unlimited on your plan, such as cloud compile on Pro and review links on Plus and Pro, has no row.
