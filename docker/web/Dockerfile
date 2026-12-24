@@ -16,6 +16,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY packages/tsconfig packages/tsconfig
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/editor/package.json packages/editor/
+COPY packages/diagrams/package.json packages/diagrams/
 COPY packages/argdown/package.json packages/argdown/
 COPY packages/passages/package.json packages/passages/
 COPY packages/i18n/package.json packages/i18n/
@@ -35,6 +36,7 @@ COPY packages/degree/package.json packages/degree/
 COPY apps/primer/package.json apps/primer/
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/primer...
 COPY packages/editor packages/editor
+COPY packages/diagrams packages/diagrams
 COPY packages/argdown packages/argdown
 COPY packages/passages packages/passages
 COPY packages/i18n packages/i18n
