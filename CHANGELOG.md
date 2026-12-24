@@ -31,3 +31,4 @@
 - **AI credits**: the bar for this month's AI fills up as you use credits, like the bars for storage and cloud compile. It showed what was left, so it looked full when you had hardly used any.
 - **Usage bars**: storage, cloud compile and AI credits turn orange from 80% used and red from 90%. From 80%, the account menu says when your credits or cloud compile reset, such as **Resets in 3 days**.
 - **Empty views**: a page with nothing in it, such as **Exams** or an empty deck, says so in the middle.
+- **Loading screen**: the four shapes of the Scholarkit icon go round while Primer opens. A ring turned there. They stand still when your device asks for less motion.
