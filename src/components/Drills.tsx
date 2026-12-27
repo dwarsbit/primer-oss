@@ -13,7 +13,7 @@ import {
   QUIET_BUTTON,
 } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
-import { t } from "@scholarkit/i18n";
+import { currentLanguage, t } from "@scholarkit/i18n";
 import {
   AnswerInput,
   answerOf,
@@ -44,6 +44,8 @@ const ICONS: Record<DrillKind, (typeof KINDS)[keyof typeof KINDS]["icon"]> = {
   deterministic: KINDS.automaton.icon,
   expressions: KINDS.language.icon,
   words: KINDS.language.icon,
+  reading: KINDS.reading.icon,
+  charting: KINDS.chart.icon,
 };
 
 /** Drills: pick what to practice, and go on for as long as you want. On every plan. */
@@ -170,7 +172,7 @@ function Run({ drill, level }: { drill: DrillKind; level: DrillLevel }) {
     if (making.current) return;
     making.current = true;
     server
-      .drills({ drill, level, count: DRILLS_AT_ONCE })
+      .drills({ drill, level, count: DRILLS_AT_ONCE, language: currentLanguage() })
       .then(
         ({ token, questions }) => {
           setProblem(null);

@@ -155,6 +155,8 @@ export function rightAnswer(question: TeacherQuestion): string {
     case "table":
     case "proof":
     case "counterexample":
+    case "reading":
+    case "chart":
       return "";
   }
 }

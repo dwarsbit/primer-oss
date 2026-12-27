@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { answerOf, emptyDraft, parseNumber } from "./answers";
+import { answerOf, emptyDraft } from "./answers";
+import { askedAnswerOf } from "./asked-answers";
+import { parseNumber } from "./numbers";
 import { curvePath, curvesOf, rightSide, tickLabel, ticks } from "./plot";
 import { empty, place } from "./questions/Placer";
 import { hitStroke, penPath, type Stroke } from "./sketch";
-import { splitMath } from "./Tex";
+import { splitMath, withoutDelimiters } from "./Tex";
 
 const base = {
   id: "q1",
@@ -62,7 +64,12 @@ describe("answers", () => {
       answerOf({ kind: "sketch", strokes: [dot], png: "data:image/png;base64,AA==" }),
     ).toEqual({ kind: "sketch", png: "data:image/png;base64,AA==" });
     const order = { ...base, kind: "order" as const, items: ["a", "b", "c"] };
-    expect(answerOf(emptyDraft(order))).toEqual({ kind: "order", order: [0, 1, 2] });
+    // Steps as they were shown aren't an answer: they never come in the right order.
+    expect(answerOf(emptyDraft(order))).toBeNull();
+    expect(askedAnswerOf({ kind: "order", order: [0, 1, 2] })).toBeNull();
+    const moved = { kind: "order" as const, order: [1, 0, 2] };
+    expect(answerOf(moved)).toEqual(moved);
+    expect(askedAnswerOf(moved)).toEqual(moved);
     const label = {
       ...base,
       kind: "label" as const,
@@ -97,6 +104,11 @@ describe("maths in text", () => {
     expect(splitMath("It costs $5 and $10 now.")).toEqual([
       { math: false, text: "It costs $5 and $10 now." },
     ]);
+    expect(splitMath("$2 \\pi r$")).toEqual([{ math: true, text: "2 \\pi r" }]);
+    expect(splitMath("$0 < p < 1$")).toEqual([{ math: true, text: "0 < p < 1" }]);
+    expect(withoutDelimiters("Errors: $\\alpha$, \\(\\beta\\)")).toBe(
+      "Errors: \\alpha, \\beta",
+    );
     expect(splitMath("\\(x^2\\) grows")).toEqual([
       { math: true, text: "x^2" },
       { math: false, text: " grows" },

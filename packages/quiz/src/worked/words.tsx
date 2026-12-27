@@ -1,12 +1,15 @@
 import type {
   AskedWork,
   Evidence as Found,
+  ChartLook,
+  ReadingWhat,
   SmallWorld,
   TableSays,
   WorkedFound,
 } from "@scholarkit/contracts";
-import { formatList, t, tn } from "@scholarkit/i18n";
+import { formatList, formatNumber, t, tn } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
+import { Check, X } from "lucide-react";
 import { Formula, Word } from "./Signs";
 
 type Kind<K extends AskedWork["kind"]> = Extract<AskedWork, { kind: K }>;
@@ -62,6 +65,202 @@ export function workPrompt(question: AskedWork): string {
       );
     case "symbols":
       return t("Write this sentence in symbols.");
+    case "reading":
+      return readingPrompt(question);
+    case "chart":
+      return chartPrompt(question);
+  }
+}
+
+/** What to read. A name is one of the chart's own, such as "Adelie, Male". */
+function readingPrompt({ ask, what, of: name, drawn }: Kind<"reading">): string {
+  const most = ask === "most";
+  if (ask !== "value")
+    switch (what) {
+      case "median":
+        return most
+          ? t("Which group has the largest median?")
+          : t("Which group has the smallest median?");
+      case "q1":
+        return most
+          ? t("Which group has the largest lower quartile?")
+          : t("Which group has the smallest lower quartile?");
+      case "q3":
+        return most
+          ? t("Which group has the largest upper quartile?")
+          : t("Which group has the smallest upper quartile?");
+      case "spread":
+        return most
+          ? t("In which group is the middle half spread the widest?")
+          : t("In which group is the middle half closest together?");
+      case "value":
+        return most
+          ? t("Which group has the largest value?")
+          : t("Which group has the smallest value?");
+    }
+  switch (what) {
+    case "median":
+      return t("Read the median of {name}.", { name });
+    case "q1":
+      return t("Read the lower quartile of {name}.", { name });
+    case "q3":
+      return t("Read the upper quartile of {name}.", { name });
+    case "spread":
+      return t("How far apart are the quartiles of {name}?", { name });
+    case "value":
+      switch (drawn.middle) {
+        case "mean":
+          return t("Read the mean of {name}.", { name });
+        case "median":
+          return t("Read the median of {name}.", { name });
+        case "total":
+          return t("Read the total of {name}.", { name });
+        case "count":
+          return t("How many rows does {name} have?", { name });
+        default:
+          return t("Read the value of {name}.", { name });
+      }
+  }
+}
+
+/** What to show, for a drill. It names the question, and never the kind of chart. */
+function chartPrompt({ task }: Kind<"chart">): string {
+  if (!task) return t("Make a chart that answers the question.");
+  const { show, what, by, middle, error, trend } = task;
+  const groups = formatList(by.length ? by : [what]);
+  const parts = (() => {
+    switch (show) {
+      case "count":
+        return [t("Show how many rows there are for each {groups}.", { groups })];
+      case "spread":
+        return [
+          t(
+            "Compare how {what} is spread for each {groups}, with the median and the quartiles.",
+            { what, groups },
+          ),
+        ];
+      case "values":
+        return by.length
+          ? [
+              t(
+                "Show how all values of {what} are spread, with a color for each {groups}.",
+                { what, groups },
+              ),
+            ]
+          : [t("Show how all values of {what} are spread.", { what })];
+      case "relation": {
+        const [across = "", color] = by;
+        return [
+          t("Show how {what} depends on {across}, with a dot for each row.", {
+            what,
+            across,
+          }),
+          color ? t("Give each {color} its own color.", { color }) : "",
+          trend ? t("Add the line that fits best.") : "",
+        ];
+      }
+      case "change": {
+        const [across = "", color] = by;
+        return [
+          t("Show how {what} changes with {across}.", { what, across }),
+          color ? t("Give each {color} its own color.", { color }) : "",
+        ];
+      }
+      case "middle":
+        return [
+          middle === "median"
+            ? t("Compare the median {what} for each {groups}.", { what, groups })
+            : middle === "total"
+              ? t("Compare the total {what} for each {groups}.", { what, groups })
+              : t("Compare the mean {what} for each {groups}.", { what, groups }),
+        ];
+    }
+  })();
+  if (error !== "none")
+    parts.push(
+      {
+        sd: t("Show how much the rows in a group differ."),
+        se: t("Show the standard error of each mean."),
+        ci: t("Show how sure you can be of each mean, with 95% confidence."),
+      }[error],
+    );
+  return parts.filter(Boolean).join(" ");
+}
+
+/** The number in a chart, and how far off still counts. */
+export const readWords = (value: number, tolerance: number): string =>
+  t("It is {value}. Anything within {tolerance} counts.", {
+    value: formatNumber(value, { maximumSignificantDigits: 4 }),
+    tolerance: formatNumber(tolerance, { maximumSignificantDigits: 3 }),
+  });
+
+const boxWords = (what: ReadingWhat): string =>
+  ({
+    value: t("That is the value of this group."),
+    median: t("That is the median, the line in the box."),
+    q1: t("That is the lower quartile, the bottom of the box."),
+    q3: t("That is the upper quartile, the top of the box."),
+    spread: t("That is how far apart the quartiles are, the height of the box."),
+  })[what];
+
+type Point = Extract<Found, { is: "chart" }>["points"][number];
+
+/** What a chart shows about one thing it has to have. */
+function pointWords({ what, right, given }: Point): string {
+  switch (what) {
+    case "kind":
+      if (right) return t("This kind of chart suits the question.");
+      return {
+        bars: t(
+          "Bars show one number for each group. Another kind of chart answers this question.",
+        ),
+        box: t(
+          "A box plot shows how values are spread in each group. Another kind of chart answers this question.",
+        ),
+        histogram: t(
+          "A histogram shows how the values of one number are spread. Another kind of chart answers this question.",
+        ),
+        scatter: t(
+          "A scatter plot shows how two numbers go together. Another kind of chart answers this question.",
+        ),
+        line: t(
+          "A line shows how a number changes, such as over time. Another kind of chart answers this question.",
+        ),
+      }[given as ChartLook["kind"]];
+    case "columns":
+      return right
+        ? t("The right columns are in the right places.")
+        : t("Look again at which columns go up, across and into the colors.");
+    case "middle":
+      if (right)
+        return {
+          mean: t("It shows the mean of each group."),
+          median: t("It shows the median of each group."),
+          total: t("It shows the total of each group."),
+        }[given as ChartLook["middle"]];
+      return {
+        mean: t("Your chart shows the mean. The question asks for something else."),
+        median: t("Your chart shows the median. The question asks for something else."),
+        total: t("Your chart shows the total. The question asks for something else."),
+      }[given as ChartLook["middle"]];
+    case "error":
+      if (right) return t("The error bars show what the question asks.");
+      return {
+        none: t("Your chart has no error bars yet."),
+        sd: t(
+          "Your error bars show the standard deviation. That is how much the rows differ, not how sure you are of the mean.",
+        ),
+        se: t(
+          "Your error bars show the standard error. That is one step of how far off the mean can be.",
+        ),
+        ci: t(
+          "Your error bars show a 95% confidence interval. That is how sure you are of the mean.",
+        ),
+      }[given as ChartLook["error"]];
+    case "trend":
+      return right
+        ? t("It has a line through the dots.")
+        : t("There is no line through the dots yet.");
   }
 }
 
@@ -359,6 +558,42 @@ export function Evidence({ question, found }: { question: AskedWork; found: Foun
           )}
         </p>
       );
+    case "read":
+      return <p>{readWords(found.value, found.tolerance)}</p>;
+    case "misread":
+      return (
+        <p>
+          {found.what
+            ? boxWords(found.what)
+            : t("That is the number of {name}.", { name: found.name ?? "" })}
+        </p>
+      );
+    case "chart": {
+      const right = found.points.filter((point) => point.right).length;
+      return (
+        <>
+          {right < found.points.length && (
+            <p>
+              {tn(right, "{count} of {all} is right.", "{count} of {all} are right.", {
+                all: found.points.length,
+              })}
+            </p>
+          )}
+          <ul className="sk-quiz-points">
+            {found.points.map((point) => (
+              <li key={point.what} data-right={point.right || undefined}>
+                {point.right ? (
+                  <Check role="img" aria-label={t("Right")} />
+                ) : (
+                  <X role="img" aria-label={t("Not right")} />
+                )}
+                {pointWords(point)}
+              </li>
+            ))}
+          </ul>
+        </>
+      );
+    }
     case "undecided":
       return (
         <p>

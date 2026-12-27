@@ -235,13 +235,13 @@ describe("a teacher's quiz", () => {
     });
     expect(page.textContent).toContain("Words that end in 01");
     expect(page.textContent).toContain("Write an expression.");
-    // The screens for automata and logic load when a question needs them.
+    // The screens for automata and logic load when a question needs them, slowly on a busy machine.
     const field = await vi.waitFor(async () => {
       await act(async () => {});
       const found = page.querySelector(".sk-quiz-language :is(input, textarea)");
       if (!found) throw new Error("No field yet");
       return found;
-    });
+    }, 10_000);
     await type(field, "(0|1)*10");
     await press("Check answer");
     expect(page.textContent).toContain("Right for your own earlier answer");

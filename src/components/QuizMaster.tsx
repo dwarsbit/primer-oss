@@ -43,6 +43,7 @@ import {
   partLetter,
   TextWithMath,
   type Draft,
+  workDraftOf,
 } from "@scholarkit/quiz";
 import { confidenceOf } from "@scholarkit/degree/audit";
 import { ratingLabel } from "@/lib/labels";
@@ -92,10 +93,21 @@ type Run =
       plan: QuizMasterPlanResponse;
       endsAt: number;
       drafts: Record<string, Draft>;
+      /** The questions the student did something in: the others aren't answered. */
+      begun: string[];
       marking: boolean;
       problem: string | null;
     }
   | { kind: "done"; plan: QuizMasterPlanResponse; asked: Asked[] };
+
+/**
+ * The answer an exam rehearsal has to a question, or null. A situation to change, for one, is
+ * there from the start: it is an answer once the student did something in it.
+ */
+const answerIn = (
+  { drafts, begun }: { drafts: Record<string, Draft>; begun: string[] },
+  id: string,
+) => (begun.includes(id) ? answerOf(drafts[id]) : null);
 
 /**
  * Practice or an exam rehearsal: our model writes the quiz, practice asks one question at a
@@ -196,6 +208,7 @@ export function QuizMaster({
                   drafts: Object.fromEntries(
                     plan.questions.map((one) => [one.id, emptyDraft(one)]),
                   ),
+                  begun: [],
                   marking: false,
                   problem: null,
                 },
@@ -227,9 +240,9 @@ export function QuizMaster({
     if (run.marking) return;
     setRun({ ...run, marking: true, problem: null });
     const answers = run.plan.questions.flatMap((question) => {
-      const answer = answerOf(run.drafts[question.id]);
+      const answer = answerIn(run, question.id);
       const before = followed(question);
-      const earlier = before ? answerOf(run.drafts[before]) : null;
+      const earlier = before ? answerIn(run, before) : null;
       return answer ? [{ id: question.id, answer, earlier }] : [];
     });
     try {
@@ -333,12 +346,19 @@ export function QuizMaster({
           topics={topics}
           endsAt={run.endsAt}
           drafts={run.drafts}
+          answered={run.plan.questions
+            .map(({ id }) => id)
+            .filter((id) => answerIn(run, id))}
           marking={run.marking}
           problem={run.problem}
           onDraft={(id, draft) =>
             setRun((now) =>
               now.kind === "exam"
-                ? { ...now, drafts: { ...now.drafts, [id]: draft } }
+                ? {
+                    ...now,
+                    drafts: { ...now.drafts, [id]: draft },
+                    begun: now.begun.includes(id) ? now.begun : [...now.begun, id],
+                  }
                 : now,
             )
           }
@@ -610,7 +630,7 @@ function PracticeQuestion({
         const one = asked.find((done) => done.question.id === part.id);
         return one && verdictOf(one);
       }}
-      earlier={earlier && isWorked(earlier) ? earlier : undefined}
+      earlier={earlier && isWorked(earlier) ? workDraftOf(earlier) : undefined}
       hint={hint}
     >
       <AnswerInput
@@ -794,7 +814,9 @@ function AskAbout({
                 <span className="flex size-6 flex-none items-center justify-center rounded-md bg-[var(--tint-soft)] text-[var(--tint-foreground)]">
                   <Sparkles className="size-3.5" aria-hidden />
                 </span>
-                <span className="pt-0.5">{one.text}</span>
+                <span className="pt-0.5">
+                  <TextWithMath text={one.text} />
+                </span>
               </li>
             ),
           )}
@@ -856,6 +878,7 @@ function Exam({
   topics,
   endsAt,
   drafts,
+  answered,
   marking,
   problem,
   onDraft,
@@ -865,6 +888,8 @@ function Exam({
   topics: Topic[];
   endsAt: number;
   drafts: Record<string, Draft>;
+  /** The questions with an answer, by id. */
+  answered: string[];
   marking: boolean;
   problem: string | null;
   onDraft: (id: string, draft: Draft) => void;
@@ -889,7 +914,6 @@ function Exam({
   const { questions } = plan;
   const question = questions[at];
   const before = followed(question);
-  const answered = questions.filter((one) => answerOf(drafts[one.id])).length;
   return (
     <>
       <div className="mb-3 flex items-center gap-3">
@@ -905,7 +929,7 @@ function Exam({
                 "h-1 flex-1 rounded-full",
                 n === at
                   ? "bg-[var(--tint)]"
-                  : answerOf(drafts[one.id])
+                  : answered.includes(one.id)
                     ? "bg-[var(--tint-edge)]"
                     : "bg-muted",
               )}
@@ -932,7 +956,7 @@ function Exam({
         question={question}
         about={topics.length > 1 ? topics[question.part]?.title : undefined}
         parts={partsOf(questions, question)}
-        markOf={(part) => (answerOf(drafts[part.id]) ? "given" : undefined)}
+        markOf={(part) => (answered.includes(part.id) ? "given" : undefined)}
         onAt={(part) => setAt(questions.indexOf(part))}
         earlier={before ? drafts[before] : undefined}
       >
@@ -957,7 +981,10 @@ function Exam({
       )}
       <div className="mt-4 flex items-center gap-2">
         <span className="flex-1 text-xs text-muted-foreground">
-          {t("{done} of {count} answered", { done: answered, count: questions.length })}
+          {t("{done} of {count} answered", {
+            done: answered.length,
+            count: questions.length,
+          })}
         </span>
         {at > 0 && (
           <button
@@ -1083,7 +1110,7 @@ function Result({
                   aria-hidden
                 />
                 <span className="min-w-0 flex-1 truncate">
-                  {one.question.point || promptOf(one.question)}
+                  <TextWithMath text={one.question.point || promptOf(one.question)} />
                   {topics.length > 1 && (
                     <span className="text-muted-foreground">
                       {" · "}
@@ -1118,7 +1145,7 @@ function Result({
                   {one.answer && isWorked(one.answer) && (
                     <AnswerInput
                       question={one.question}
-                      draft={one.answer}
+                      draft={workDraftOf(one.answer)}
                       onChange={() => {}}
                       disabled
                       result={one.result ?? undefined}

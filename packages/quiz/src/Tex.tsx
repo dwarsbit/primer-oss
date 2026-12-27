@@ -56,8 +56,9 @@ export function splitMath(text: string): Array<{ math: boolean; text: string }> 
   let at = 0;
   for (const match of text.matchAll(pattern)) {
     const latex = match[1] ?? match[2] ?? "";
-    // "$5 and $10" is money, not maths.
-    if (match[2] && /^\d+([.,]\d+)?\s/.test(latex)) continue;
+    // "$5 and $10" is money, not maths. "$2 \\pi r$" and "$0 < p < 1$" are.
+    if (match[2] && /^\d+([.,]\d+)?\s/.test(latex) && !/[\\^_=<>]/.test(latex))
+      continue;
     if (match.index > at)
       parts.push({ math: false, text: text.slice(at, match.index) });
     parts.push({ math: true, text: latex });
@@ -66,3 +67,9 @@ export function splitMath(text: string): Array<{ math: boolean; text: string }> 
   if (at < text.length) parts.push({ math: false, text: text.slice(at) });
   return parts;
 }
+
+/** Text with its maths as it is typed, without delimiters: for where only plain text shows. */
+export const withoutDelimiters = (text: string): string =>
+  splitMath(text)
+    .map((part) => part.text)
+    .join("");

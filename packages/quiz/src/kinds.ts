@@ -1,6 +1,8 @@
 import type { LanguageForm, QuizKind } from "@scholarkit/contracts";
 import { msg, t } from "@scholarkit/i18n";
 import {
+  ChartCandlestick,
+  ChartColumn,
   FunctionSquare,
   GitFork,
   Hash,
@@ -34,6 +36,8 @@ export const KINDS: Record<QuizKind, { label: string; icon: LucideIcon }> = {
   proof: { label: msg("Proof"), icon: ListTree },
   counterexample: { label: msg("Counterexample"), icon: SearchX },
   symbols: { label: msg("Sentence in symbols"), icon: FunctionSquare },
+  reading: { label: msg("Read a chart"), icon: ChartCandlestick },
+  chart: { label: msg("Make a chart"), icon: ChartColumn },
 };
 
 /** The order the kinds are offered in. */
@@ -52,6 +56,8 @@ export const KIND_ORDER: QuizKind[] = [
   "proof",
   "counterexample",
   "symbols",
+  "reading",
+  "chart",
 ];
 
 /** What a question is called where it is asked: an expression to write has a name of its own. */

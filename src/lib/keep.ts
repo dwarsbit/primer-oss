@@ -124,6 +124,8 @@ export function answerText(
     case "automaton":
     case "proof":
     case "counterexample":
+    case "reading":
+    case "chart":
       return null;
   }
 }

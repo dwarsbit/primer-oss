@@ -1,4 +1,5 @@
-export { answerOf, emptyDraft, parseNumber, type Draft } from "./answers";
+export { answerOf, emptyDraft, type Draft } from "./answers";
+export { parseNumber } from "./numbers";
 export {
   ASKED_KINDS,
   askedAnswerOf,
@@ -27,11 +28,12 @@ export { QuizAnswers, QuizRun, type RunAnswer } from "./Run";
 export { Quote, Show } from "./Show";
 export { arrayMove, SortableRows, useSortableRow } from "./Sortable";
 export { BOARD, type Stroke } from "./sketch";
-export { splitMath, Tex, TextWithMath } from "./Tex";
+export { splitMath, Tex, TextWithMath, withoutDelimiters } from "./Tex";
 export {
   emptyWork,
   fitsCard,
   isLarge,
+  workDraftOf,
   workOf,
   type WorkedDraft,
 } from "./worked/answers";

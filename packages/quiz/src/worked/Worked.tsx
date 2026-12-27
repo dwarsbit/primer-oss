@@ -8,7 +8,8 @@ import {
 import { t } from "@scholarkit/i18n";
 import { lazy, Suspense, type ReactNode } from "react";
 import type { WorkedDraft } from "./answers";
-import { Argument, saysWords, worldWords } from "./words";
+import { ReadingWork } from "./reading";
+import { Argument, readWords, saysWords, worldWords } from "./words";
 import { Formula, Word } from "./Signs";
 
 // The editors and engines of Automata and Logic load when a question first needs them.
@@ -29,6 +30,11 @@ const CounterexampleWork = lazy(() =>
   logic().then((all) => ({ default: all.CounterexampleWork })),
 );
 const SymbolsWork = lazy(() => logic().then((all) => ({ default: all.SymbolsWork })));
+
+// Chart's own screens and engine. Reading a chart needs neither: the server draws it.
+const charts = () => import("./charts");
+const ChartWork = lazy(() => charts().then((all) => ({ default: all.ChartWork })));
+const ChartShown = lazy(() => charts().then((all) => ({ default: all.ChartShown })));
 
 const Loading = ({ children }: { children: ReactNode }) => (
   <Suspense
@@ -109,6 +115,10 @@ export function Given({ question }: { question: AskedWork }) {
           ))}
         </dl>
       );
+    // The chart or the table stands where the work is done.
+    case "reading":
+    case "chart":
+      return null;
   }
 }
 
@@ -178,6 +188,10 @@ function inputOf(
     return <CounterexampleWork question={question} draft={draft} {...rest} />;
   if (question.kind === "symbols" && draft.kind === "symbols")
     return <SymbolsWork question={question} draft={draft} {...rest} />;
+  if (question.kind === "reading" && draft.kind === "reading")
+    return <ReadingWork question={question} draft={draft} {...rest} />;
+  if (question.kind === "chart" && draft.kind === "chart")
+    return <ChartWork question={question} draft={draft} {...rest} />;
   return null;
 }
 
@@ -266,6 +280,24 @@ export function WorkedAnswerShown({
         <p className="sk-quiz-answer">
           {t("One that works:")} <Formula text={answer.text} />
         </p>
+      );
+    case "reading":
+      return (
+        <p className="sk-quiz-answer">
+          {answer.name === null && answer.value !== null
+            ? readWords(answer.value, answer.tolerance)
+            : t("The answer is {name}.", { name: answer.name ?? "" })}
+        </p>
+      );
+    case "chart":
+      if (asked.kind !== "chart") return null;
+      return (
+        <div className="sk-quiz-answer">
+          {t("One that works:")}
+          <Loading>
+            <ChartShown columns={asked.columns} look={answer.look} />
+          </Loading>
+        </div>
       );
   }
 }

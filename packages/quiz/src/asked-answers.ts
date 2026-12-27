@@ -6,9 +6,10 @@ import {
 } from "@scholarkit/contracts";
 import { msg } from "@scholarkit/i18n";
 import { NotebookPen, Space, type LucideIcon } from "lucide-react";
-import { parseNumber } from "./answers";
+import { asShown } from "./answers";
 import { KINDS } from "./kinds";
-import { emptyWork, workOf, type WorkedDraft } from "./worked/answers";
+import { parseNumber } from "./numbers";
+import { emptyWork, workDraftOf, workOf, type WorkedDraft } from "./worked/answers";
 
 /** The kinds in a teacher's quiz, with exercises: names (translate with `t()`) and icons. */
 export const ASKED_KINDS: Record<
@@ -28,6 +29,8 @@ export const ASKED_KINDS: Record<
   proof: KINDS.proof,
   counterexample: KINDS.counterexample,
   symbols: KINDS.symbols,
+  reading: KINDS.reading,
+  chart: KINDS.chart,
   exercise: { label: msg("Exercise"), icon: NotebookPen },
 };
 
@@ -60,7 +63,11 @@ export function emptyAskedDraft(question: AskedQuestion): AskedDraft {
 
 /** An answer given before, to show or change it. */
 export const askedDraftOf = (answer: AskedAnswer): AskedDraft =>
-  answer.kind === "number" ? { kind: "number", text: String(answer.value) } : answer;
+  isWorked(answer)
+    ? workDraftOf(answer)
+    : answer.kind === "number"
+      ? { kind: "number", text: String(answer.value) }
+      : answer;
 
 /** The answer to send, or null while the draft isn't one yet. */
 export function askedAnswerOf(draft: AskedDraft): AskedAnswer | null {
@@ -79,7 +86,7 @@ export function askedAnswerOf(draft: AskedDraft): AskedAnswer | null {
     case "equation":
       return draft.latex.trim() ? draft : null;
     case "order":
-      return draft;
+      return asShown(draft.order) ? null : draft;
     case "match":
       return draft.matched.some((one) => one !== null) ? draft : null;
   }

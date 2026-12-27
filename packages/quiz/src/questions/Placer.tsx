@@ -21,6 +21,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { TextWithMath } from "../Tex";
 
 /** For each place, the card in it, or null. */
 export type Placed = Array<number | null>;
@@ -131,7 +132,9 @@ function Card({ card }: { card: number }) {
       onClick={() => pick(picked === card ? null : card)}
     >
       <GripVertical size={14} aria-hidden />
-      {cards[card]}
+      <span>
+        <TextWithMath text={cards[card]!} />
+      </span>
     </button>
   );
 }
@@ -191,7 +194,9 @@ export function Place({
         </button>
       ) : (
         <span className="sk-quiz-place-card">
-          <span>{cards[card]}</span>
+          <span>
+            <TextWithMath text={cards[card]!} />
+          </span>
           {!disabled && (
             <button
               type="button"

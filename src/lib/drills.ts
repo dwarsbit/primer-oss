@@ -4,7 +4,7 @@ import { ServerError } from "@scholarkit/editor/lib/account";
 import { nextLevel } from "./quiz-master";
 
 /**
- * Drills: truth tables, proofs and automata made by code, as many as someone wants. They cost no
+ * Drills: truth tables, proofs, automata and charts made by code, as many as someone wants. They cost no
  * credits, and are on every plan (POST /api/primer/drills and /drills/answer).
  */
 
@@ -44,6 +44,14 @@ export const DRILL_WORDS: Record<DrillKind, { title: string; text: string }> = {
     title: msg("Find a word"),
     text: msg("Find a word that an automaton or an expression accepts."),
   },
+  reading: {
+    title: msg("Read a chart"),
+    text: msg("Read a value, a median or a quartile from a chart."),
+  },
+  charting: {
+    title: msg("Make a chart"),
+    text: msg("Choose the chart and the columns that answer a question."),
+  },
 };
 
 /** The drills as the page lists them. */
@@ -53,6 +61,7 @@ export const DRILL_GROUPS: ReadonlyArray<{ title: string; drills: DrillKind[] }>
     title: msg("Automata and languages"),
     drills: ["words", "automata", "expressions", "deterministic"],
   },
+  { title: msg("Charts"), drills: ["reading", "charting"] },
 ];
 
 export const isDrill = (text: string | null): text is DrillKind =>

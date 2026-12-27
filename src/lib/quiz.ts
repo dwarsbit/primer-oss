@@ -16,6 +16,7 @@ import type {
   QuizMasterPlanResponse,
   QuizNoText,
 } from "@scholarkit/contracts";
+import { withoutDelimiters } from "@scholarkit/quiz";
 import { lectureOf } from "@scholarkit/degree/audit";
 import {
   addDays,
@@ -83,7 +84,10 @@ export function quizCheck(
     source: QUIZ_SOURCE,
     score: { done: questions.length - missed.length, total: questions.length },
     rating: null,
-    note: points.length > 0 ? t("Missed: {points}", { points: points.join(", ") }) : "",
+    note:
+      points.length > 0
+        ? t("Missed: {points}", { points: withoutDelimiters(points.join(", ")) })
+        : "",
   };
 }
 

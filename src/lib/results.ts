@@ -111,6 +111,14 @@ function commonText(
     return tn(count, "One wrote {answer}", "{count} wrote {answer}", {
       answer: answer.text.trim() || "ε",
     });
+  if (question.kind === "reading" && answer.kind === "reading")
+    return tn(count, "One answered {answer}", "{count} answered {answer}", {
+      answer:
+        answer.name ??
+        (answer.value === null
+          ? ""
+          : formatNumber(answer.value, { maximumFractionDigits: 20 })),
+    });
   if (question.kind === "table" && answer.kind === "table" && answer.says)
     return tn(count, "One filled in: {answer}", "{count} filled in: {answer}", {
       answer: saysWords(answer.says),

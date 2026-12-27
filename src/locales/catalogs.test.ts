@@ -15,6 +15,7 @@ describe("catalogs", () => {
         "node_modules/@scholarkit/quiz/src",
         "node_modules/@scholarkit/automata-editor/src/parts.ts",
         "node_modules/@scholarkit/logic-editor/src/parts.ts",
+        "node_modules/@scholarkit/chart-editor/src",
         "node_modules/@scholarkit/menu/src",
       ],
       localesDir: "src/locales",

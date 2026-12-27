@@ -4,6 +4,7 @@
  */
 
 import {
+  chartLook,
   quizProblems,
   type QuestionCheckResponse,
   type QuizProblem,
@@ -25,6 +26,7 @@ export const newId = () =>
   ).join("");
 
 /** The answer to a question about words, before it is written. */
+const NO_CHART = { columns: [], look: chartLook.parse({}) };
 const EMPTY_WORDS = {
   language: { as: "expression" as const, text: "" },
   shown: "no" as const,
@@ -79,6 +81,10 @@ export function newQuestion(kind: TeacherQuestionKind): TeacherQuestion {
       return { ...worked, kind, premises: ["", ""], conclusion: "" };
     case "symbols":
       return { ...worked, kind, letters: [{ letter: "", means: "" }], formula: "" };
+    case "reading":
+      return { ...worked, ...NO_CHART, kind, ask: "value", what: "value", of: "" };
+    case "chart":
+      return { ...worked, ...NO_CHART, kind, told: false };
   }
 }
 
@@ -305,5 +311,13 @@ export function problemText(
       return t("Two versions are the same");
     case "version_wrong":
       return t("One of the versions doesn't work");
+    case "no_chart":
+      return kind === "reading"
+        ? t("No bars, boxes or line to read yet")
+        : t("No chart yet");
+    case "not_in_chart":
+      return t("Choose what students read");
+    case "too_close":
+      return t("Two groups are too close to tell apart");
   }
 }

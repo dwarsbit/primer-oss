@@ -10,6 +10,7 @@ import {
   type QuizSubject,
   type QuizVerdict,
 } from "@scholarkit/contracts";
+import { withoutDelimiters } from "@scholarkit/quiz";
 import { confidenceOf, covers, nextExam } from "@scholarkit/degree/audit";
 import { QUIZ_SOURCE, quizCandidates, quizTopic, type QuizCandidate } from "./quiz";
 import type { Check, Course, Day, Deadline, Topic } from "@scholarkit/degree/year";
@@ -230,7 +231,7 @@ export function quizMasterChecks(
           rating: null,
           note:
             points.length > 0
-              ? t("Missed: {points}", { points: points.join(", ") })
+              ? t("Missed: {points}", { points: withoutDelimiters(points.join(", ")) })
               : "",
         },
       },

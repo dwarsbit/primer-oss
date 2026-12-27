@@ -1,19 +1,28 @@
 import {
+  chartLook,
   isWorked,
   WORKED_MOST,
   type AskedWork,
+  type ChartKind,
+  type ChartLook,
   type DrawnAutomaton,
   type WorkedAnswer,
 } from "@scholarkit/contracts";
+import { parseNumber } from "../numbers";
 
 /**
  * The work a student is doing. An expression, a grammar or a sentence that can't be read yet is
  * `unread`: the engine that tells loads with the field, so the field says so.
  */
 export type WorkedDraft =
-  | Exclude<WorkedAnswer, { kind: "language" | "symbols" }>
+  | Exclude<WorkedAnswer, { kind: "language" | "symbols" | "reading" | "chart" }>
   | { kind: "language"; text: string; unread?: boolean }
-  | { kind: "symbols"; text: string; unread?: boolean };
+  | { kind: "symbols"; text: string; unread?: boolean }
+  | { kind: "reading"; text: string; name: string | null }
+  | { kind: "chart"; look: ChartDraft };
+
+/** A chart in the making: no kind is chosen for the student. */
+export type ChartDraft = Omit<ChartLook, "kind"> & { kind: ChartKind | null };
 export type DraftOf<Kind extends WorkedDraft["kind"]> = Extract<
   WorkedDraft,
   { kind: Kind }
@@ -49,8 +58,18 @@ export function emptyWork(question: AskedWork): WorkedDraft {
       };
     case "symbols":
       return { kind: "symbols", text: "" };
+    case "reading":
+      return { kind: "reading", text: "", name: null };
+    case "chart":
+      return { kind: "chart", look: { ...chartLook.parse({}), kind: null } };
   }
 }
+
+/** Work that was sent, to show it again. */
+export const workDraftOf = (answer: WorkedAnswer): WorkedDraft =>
+  answer.kind === "reading"
+    ? { ...answer, text: answer.value === null ? "" : String(answer.value) }
+    : answer;
 
 /** The work to send, or null while there is nothing to check yet. */
 export function workOf(draft: WorkedDraft): WorkedAnswer | null {
@@ -80,6 +99,18 @@ export function workOf(draft: WorkedDraft): WorkedAnswer | null {
     }
     case "counterexample":
       return draft;
+    case "reading": {
+      const value = parseNumber(draft.text);
+      return value === null && draft.name === null
+        ? null
+        : { kind: "reading", value, name: draft.name };
+    }
+    case "chart": {
+      const { kind, x, y } = draft.look;
+      return kind === null || (x === null && y === null)
+        ? null
+        : { kind: "chart", look: { ...draft.look, kind } };
+    }
   }
 }
 
@@ -88,7 +119,9 @@ export const isLarge = ({ kind }: { kind: string }): boolean =>
   kind === "automaton" ||
   kind === "table" ||
   kind === "proof" ||
-  kind === "counterexample";
+  kind === "counterexample" ||
+  kind === "reading" ||
+  kind === "chart";
 
 /**
  * Whether a card can hold a question and its answer: words to remember, rather than a drawing or

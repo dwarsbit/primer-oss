@@ -17,11 +17,15 @@ COPY packages/tsconfig packages/tsconfig
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/editor/package.json packages/editor/
 COPY packages/diagrams/package.json packages/diagrams/
+COPY packages/assistant/package.json packages/assistant/
 COPY packages/small-app/package.json packages/small-app/
 COPY packages/automata/package.json packages/automata/
 COPY packages/automata-editor/package.json packages/automata-editor/
 COPY packages/logic/package.json packages/logic/
 COPY packages/logic-editor/package.json packages/logic-editor/
+COPY packages/plots/package.json packages/plots/
+COPY packages/chart/package.json packages/chart/
+COPY packages/chart-editor/package.json packages/chart-editor/
 COPY packages/argdown/package.json packages/argdown/
 COPY packages/passages/package.json packages/passages/
 COPY packages/i18n/package.json packages/i18n/
@@ -42,11 +46,15 @@ COPY apps/primer/package.json apps/primer/
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/primer...
 COPY packages/editor packages/editor
 COPY packages/diagrams packages/diagrams
+COPY packages/assistant packages/assistant
 COPY packages/small-app packages/small-app
 COPY packages/automata packages/automata
 COPY packages/automata-editor packages/automata-editor
 COPY packages/logic packages/logic
 COPY packages/logic-editor packages/logic-editor
+COPY packages/plots packages/plots
+COPY packages/chart packages/chart
+COPY packages/chart-editor packages/chart-editor
 COPY packages/argdown packages/argdown
 COPY packages/passages packages/passages
 COPY packages/i18n packages/i18n

@@ -1,6 +1,6 @@
 import { t } from "@scholarkit/i18n";
 import { useId } from "react";
-import { parseNumber } from "../answers";
+import { parseNumber } from "../numbers";
 
 /** Number: typed with a comma or a point, in the unit the question asks for. */
 export function NumberAnswer({

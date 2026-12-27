@@ -156,10 +156,12 @@ export function RightAnswer({
         <ul>
           {key.placed.map((label, n) => (
             <li key={n}>
-              {t("Gap {number}: {label}", {
-                number: n + 1,
-                label: question.labels[label]!,
-              })}
+              <TextWithMath
+                text={t("Gap {number}: {label}", {
+                  number: n + 1,
+                  label: question.labels[label]!,
+                })}
+              />
             </li>
           ))}
         </ul>

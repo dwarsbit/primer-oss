@@ -26,7 +26,7 @@ import {
 import { BUTTON, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { currentLanguage, t, tn } from "@scholarkit/i18n";
-import { KIND_ORDER, KINDS } from "@scholarkit/quiz";
+import { KIND_ORDER, KINDS, TextWithMath } from "@scholarkit/quiz";
 import { confidenceOf, lectureOf } from "@scholarkit/degree/audit";
 import { ratingLabel } from "@/lib/labels";
 import {
@@ -847,7 +847,9 @@ function Question({
       <p className="text-xs text-muted-foreground">
         {t("Question {number} of {count}", { number, count })}
       </p>
-      <p className="mt-1 font-medium">{question.question}</p>
+      <p className="mt-1 font-medium">
+        <TextWithMath text={question.question} />
+      </p>
       <div
         role="radiogroup"
         aria-label={question.question}
@@ -871,7 +873,9 @@ function Question({
                 wrong && "border-destructive bg-destructive/10",
               )}
             >
-              <span className="min-w-0 flex-1">{choice}</span>
+              <span className="min-w-0 flex-1">
+                <TextWithMath text={choice} />
+              </span>
               {right && (
                 <CheckIcon
                   className="size-4 flex-none text-success"
@@ -890,7 +894,8 @@ function Question({
       </div>
       {answered && question.why && (
         <p className="mt-3 text-muted-foreground" role="status">
-          {picked === question.answer ? t("Right.") : t("Not quite.")} {question.why}
+          {picked === question.answer ? t("Right.") : t("Not quite.")}{" "}
+          <TextWithMath text={question.why} />
         </p>
       )}
       {answered && from && source && (
@@ -973,7 +978,7 @@ function Result({
               const source = question.from ? quiz.sources[question.from.source] : null;
               return (
                 <li key={n}>
-                  {question.point || question.question}
+                  <TextWithMath text={question.point || question.question} />
                   {source && question.from && (
                     <button
                       type="button"

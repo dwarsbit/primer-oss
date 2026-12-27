@@ -1,5 +1,13 @@
 import "@scholarkit/logic-editor/styles.css";
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Check, Dices, LoaderCircle, Plus, X } from "lucide-react";
 import {
   isWorked,
@@ -42,9 +50,12 @@ import {
 import { Switch } from "@scholarkit/settings";
 import { problemText } from "@/lib/quiz-edit";
 import { Area } from "./QuestionFields";
+import { Pick } from "./WorkedPick";
 
-// What a teacher writes for a question that Automata's and Logic's engines mark. The file loads
+// What a teacher writes for a question that the engines of Automata, Logic and Chart mark. The file loads
 // with the first one that opens, as the engines and editors come with it.
+
+const ChartFields = lazy(() => import("./ChartFields"));
 
 type Worked = Extract<TeacherQuestion, { kind: WorkedKind }>;
 type Of<Kind extends WorkedKind> = Extract<Worked, { kind: Kind }>;
@@ -79,38 +90,20 @@ function Own({ question, ...rest }: WorkedFieldsProps): ReactNode {
       return <ArgumentFields question={question} {...rest} />;
     case "symbols":
       return <SymbolsFields question={question} {...rest} />;
+    case "reading":
+    case "chart":
+      return (
+        <Suspense fallback={null}>
+          <ChartFields question={question} onChange={rest.onChange}>
+            <Checked question={question} check={rest.check}>
+              {(own) =>
+                question.kind === "reading" && <Answer question={question} own={own} />
+              }
+            </Checked>
+          </ChartFields>
+        </Suspense>
+      );
   }
-}
-
-/** One of a few, side by side. */
-function Pick<Value extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: Value;
-  options: ReadonlyArray<readonly [Value, string]>;
-  onChange: (value: Value) => void;
-}) {
-  return (
-    <div>
-      <span className="quiz-label">{label}</span>
-      <div className="found-count worked-pick" role="group" aria-label={label}>
-        {options.map(([own, name]) => (
-          <button
-            key={own}
-            type="button"
-            aria-pressed={own === value}
-            onClick={() => onChange(own)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 function Toggle({

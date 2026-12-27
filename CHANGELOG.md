@@ -18,6 +18,8 @@
 - **App list**: Primer's icon at the top left opens a list of the Scholarkit home and all our apps, so you can go from one to another.
 - **Help**: **Source code on GitHub** in the Help menu opens the app's public repository, where you can report a bug, suggest an idea or read the code.
 - **Practice**: exam rehearsals and quick checks no longer fail with an error while the assistant writes them.
+- **Math in questions**: practice, exam rehearsals and quick checks show formulas and symbols such as α as math. Some showed as LaTeX code.
+- **Exam rehearsal**: the count of answered questions starts at 0. A question where you put steps in order counted as answered before you moved a step.
 - **Account menu**: shows this month's cloud compile on Free and this week's on Plus, with the date it starts again. What's unlimited on your plan, such as cloud compile on Pro and review links on Plus and Pro, has no row.
 - **Primer** is our app for practice and cards, in your browser at primer.scholarkit.app. It reads the courses, exams and topics of your study plan in Waypoint, and works without one too, with decks of your own.
 - **Today** shows the weak spots before the exams of the next four weeks, with Practice for each, the next exam to rehearse and the last seven days. **Exams** lists every exam still to come, with how its topics stand and **Start rehearsal**.

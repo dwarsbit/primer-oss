@@ -25,6 +25,8 @@
     "@dnd-kit/utilities": "catalog:",
     "@scholarkit/automata": "workspace:*",
     "@scholarkit/automata-editor": "workspace:*",
+    "@scholarkit/chart": "workspace:*",
+    "@scholarkit/chart-editor": "workspace:*",
     "@scholarkit/contracts": "workspace:*",
     "@scholarkit/i18n": "workspace:*",
     "@scholarkit/logic": "workspace:*",
