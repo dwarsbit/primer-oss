@@ -4,6 +4,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QuizRun, type RunAnswer } from "./Run";
+// A question loads these screens when it needs them. Loaded here, a busy machine can't make the wait for them run out.
+import "./worked/automata";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
