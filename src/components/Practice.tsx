@@ -64,7 +64,7 @@ import type {
   TrackerItem,
 } from "@scholarkit/degree/year";
 import { quizOffer } from "@/lib/upgrade-offers";
-import { useWorked } from "@/lib/worked";
+import { hasWorked } from "@/lib/worked";
 import { useOpenSource } from "@/lib/use-open-source";
 import { QuizMaster } from "./QuizMaster";
 import { KeepCard, type KeepCards } from "./KeepCard";
@@ -156,13 +156,12 @@ export function Practice({
   const [attempt, setAttempt] = useState(0);
   const [writing, setWriting] = useState<QuizCandidate[] | null>(null);
   const [style, setStyle] = useState<QuizStyle>(initialStyle);
-  const worked = useWorked() ?? false;
   // The kinds off at first are the ones a person can't answer here.
   const [off, setOff] = useState<QuizKind[]>(() => {
     const answerable = answerableKinds();
     return KIND_ORDER.filter((kind) => !answerable.includes(kind));
   });
-  const offered = KIND_ORDER.filter((kind) => worked || !isWorked({ kind }));
+  const offered = KIND_ORDER.filter((kind) => hasWorked || !isWorked({ kind }));
   const kinds = offered.filter((kind) => !off.includes(kind));
   const exam = useMemo(() => examFor(asked.course, asked.topic, today), [asked, today]);
   const examList = useMemo(
@@ -322,7 +321,9 @@ export function Practice({
       style={style}
       onStyle={setStyle}
       kinds={kinds}
-      offered={worked ? KIND_ORDER : KIND_ORDER.filter((kind) => !isWorked({ kind }))}
+      offered={
+        hasWorked ? KIND_ORDER : KIND_ORDER.filter((kind) => !isWorked({ kind }))
+      }
       onKind={(kind, on) =>
         setOff(on ? off.filter((one) => one !== kind) : [...off, kind])
       }

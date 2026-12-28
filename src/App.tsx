@@ -57,7 +57,7 @@ import {
 } from "@scholarkit/account-menu/addresses";
 import { dayOf, daysBetween, type Course, type Day } from "@scholarkit/degree/year";
 import { useWaypointDegree } from "@/lib/degree";
-import { useWorked } from "@/lib/worked";
+import { hasWorked } from "@/lib/worked";
 import { deckFor } from "@/lib/cards";
 import { courseColor } from "@/lib/labels";
 import { server } from "@/lib/server";
@@ -275,7 +275,6 @@ function Shell({
   const [classes, setClasses] = useState<PrimerClassesResponse | null>(null);
   const [newClass, setNewClass] = useState(false);
   const upgrade = useUpgrade();
-  const worked = useWorked();
   const refreshClasses = useCallback(
     () => server.classes().then(setClasses, () => undefined),
     [],
@@ -579,7 +578,7 @@ function Shell({
         header={header}
         drill={view.drill}
         level={view.level}
-        on={worked}
+        on={hasWorked}
       />
     );
   } else if (!id) {
@@ -793,7 +792,7 @@ function Shell({
                     "{count} exams in the next four weeks",
                   ),
                 )}
-                {worked &&
+                {hasWorked &&
                   row(
                     { kind: "drills", drill: null, level: 1 },
                     t("Drills"),

@@ -21,7 +21,7 @@ import {
   type DraftSource,
 } from "@/lib/draft-questions";
 import type { FoundQuestion } from "@/lib/import/found";
-import { useWorked } from "@/lib/worked";
+import { hasWorked } from "@/lib/worked";
 import {
   MOST_PICKED,
   quizCandidates,
@@ -73,8 +73,9 @@ export function DraftQuestions({
   const from = chosen || (projects?.[0] ? `project:${projects[0].id}` : "");
   const [topicId, setTopicId] = useState(likely?.topic?.id ?? "");
   const [about, setAbout] = useState(title);
-  const worked = useWorked();
-  const offered = teacherQuestionKinds.filter((kind) => worked || !isWorked({ kind }));
+  const offered = teacherQuestionKinds.filter(
+    (kind) => hasWorked || !isWorked({ kind }),
+  );
   const [off, setOff] = useState<TeacherQuestionKind[]>([]);
   const kinds = offered.filter((kind) => !off.includes(kind));
   const [count, setCount] = useState<number>(6);

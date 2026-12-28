@@ -51,7 +51,7 @@ import {
   unfinished,
   type WorkChecks,
 } from "@/lib/quiz-edit";
-import { useWorked } from "@/lib/worked";
+import { hasWorked } from "@/lib/worked";
 import { Area, ExerciseFields, QuestionFields } from "./QuestionFields";
 
 /** How long a deleted question can be brought back. */
@@ -117,7 +117,6 @@ export function QuizEditor({
     return () => clearTimeout(timer);
   }, [removed]);
 
-  const worked = useWorked();
   const problems = useMemo(() => {
     const kinds = new Map<string, TeacherQuizItem["kind"]>(
       [...content.items, ...questionsOf(content.items)].map((one) => [
@@ -138,7 +137,7 @@ export function QuizEditor({
     fresh,
     problems,
     checks,
-    kinds: teacherQuestionKinds.filter((kind) => worked || !isWorked({ kind })),
+    kinds: teacherQuestionKinds.filter((kind) => hasWorked || !isWorked({ kind })),
     full: questionsOf(content.items).length >= PRIMER_QUIZ_MOST_QUESTIONS,
     onOpen: (id) => {
       setFresh(null);

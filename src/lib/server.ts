@@ -2,7 +2,6 @@ import type {
   DrillAnswerResponse,
   DrillRequest,
   DrillResponse,
-  WorkedResponse,
   WaypointQuizRequest,
   WaypointQuizResponse,
   WaypointQuizSourcesRequest,
@@ -513,11 +512,6 @@ export class PrimerServer extends AccountServer implements QuizServer {
     request: QuizMasterAnswerRequest,
   ): Promise<QuizMasterAnswerResponse> {
     return this.call("POST", "/api/primer/quiz-master/answer", { json: request });
-  }
-
-  /** Whether this server asks questions that our engines check, drills with them. */
-  async worked(): Promise<boolean> {
-    return (await this.call<WorkedResponse>("GET", "/api/primer/worked")).on;
   }
 
   /** New drills, on every plan. */
