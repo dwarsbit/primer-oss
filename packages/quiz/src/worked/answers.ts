@@ -62,6 +62,16 @@ export function emptyWork(question: AskedWork): WorkedDraft {
       return { kind: "reading", text: "", name: null };
     case "chart":
       return { kind: "chart", look: { ...chartLook.parse({}), kind: null } };
+    case "solution":
+      return { kind: "solution", lines: [""] };
+    case "diagram":
+      return {
+        kind: "diagram",
+        boxes: question.boxes.flatMap(({ id, at }) =>
+          at ? [{ id, x: at.x, y: at.y }] : [],
+        ),
+        arrows: [],
+      };
   }
 }
 
@@ -111,6 +121,14 @@ export function workOf(draft: WorkedDraft): WorkedAnswer | null {
         ? null
         : { kind: "chart", look: { ...draft.look, kind } };
     }
+    case "solution": {
+      const written = draft.lines.findLastIndex((line) => line.trim());
+      return written < 0
+        ? null
+        : { kind: "solution", lines: draft.lines.slice(0, written + 1) };
+    }
+    case "diagram":
+      return draft.arrows.length ? draft : null;
   }
 }
 
@@ -121,7 +139,9 @@ export const isLarge = ({ kind }: { kind: string }): boolean =>
   kind === "proof" ||
   kind === "counterexample" ||
   kind === "reading" ||
-  kind === "chart";
+  kind === "chart" ||
+  kind === "solution" ||
+  kind === "diagram";
 
 /**
  * Whether a card can hold a question and its answer: words to remember, rather than a drawing or
@@ -131,5 +151,6 @@ export function fitsCard(question: AskedWork | { kind: string }): boolean {
   if (!isWorked(question)) return question.kind !== "label";
   if (question.kind === "language")
     return !question.follows && question.given?.as !== "drawing";
+  if (question.kind === "solution") return !question.follows;
   return question.kind === "table" || question.kind === "symbols";
 }

@@ -64,6 +64,13 @@ function cardFront(question: QuizMasterQuestion | AskedQuestion): string | null 
         : prompt;
     case "table":
       return [prompt, ...question.formulas].join("\n\n");
+    case "solution": {
+      // Its text often has the formula already.
+      const bare = (text: string) => text.replace(/\s+/g, "");
+      return bare(prompt).includes(bare(question.from))
+        ? prompt
+        : [prompt, inline(question.from)].join("\n\n");
+    }
     case "symbols":
       return [
         prompt,
@@ -75,6 +82,8 @@ function cardFront(question: QuizMasterQuestion | AskedQuestion): string | null 
       return prompt;
   }
 }
+
+const inline = (latex: string) => "$" + latex + "$";
 
 /** The right answer, in words and LaTeX, as the back of a card holds it. */
 export function answerText(
@@ -95,7 +104,7 @@ export function answerText(
           }).trim()
         : `${key.value} ${key.unit}`.trim();
     case "equation":
-      return "$" + key.latex + "$";
+      return inline(key.latex);
     case "short":
     case "sketch":
       return key.text;
@@ -119,6 +128,8 @@ export function answerText(
       return key.text;
     case "table":
       return saysWords(key.says);
+    case "solution":
+      return (key.way.length > 1 ? key.way : [key.answer]).map(inline).join("\n");
     // Work to do again rather than words to remember.
     case "label":
     case "automaton":
@@ -126,6 +137,7 @@ export function answerText(
     case "counterexample":
     case "reading":
     case "chart":
+    case "diagram":
       return null;
   }
 }

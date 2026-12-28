@@ -151,6 +151,10 @@ export function rightAnswer(question: TeacherQuestion): string {
       return question.language.as === "automaton" ? "" : question.language.text;
     case "symbols":
       return question.formula;
+    case "solution":
+      return question.answer ? "$" + question.answer + "$" : "";
+    case "diagram":
+      return "";
     // Our engines work these out: the question holds no answer.
     case "table":
     case "proof":

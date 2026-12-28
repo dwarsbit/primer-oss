@@ -20,8 +20,9 @@ interface ToCheck {
   before: TeacherQuestion[];
 }
 
-const isWords = ({ kind }: TeacherQuestion) =>
-  kind === "automaton" || kind === "language";
+/** The kinds that a later part can go on from: from its words, or from its formula. */
+const goesOn = ({ kind }: TeacherQuestion) =>
+  kind === "automaton" || kind === "language" || kind === "equation";
 
 /** The questions of a quiz that our engines can look at: those with an answer. */
 export function toCheck(content: Pick<TeacherQuizContent, "items">): ToCheck[] {
@@ -38,7 +39,7 @@ export function toCheck(content: Pick<TeacherQuizContent, "items">): ToCheck[] {
       if (!isWorked(question) || answerProblem(question)) return [];
       // What has no say in whether it works doesn't check it again.
       const own = { ...question, hint: "", solution: "", picture: null };
-      const words = "follows" in own && own.follows ? before.filter(isWords) : [];
+      const words = "follows" in own && own.follows ? before.filter(goesOn) : [];
       return [
         {
           id: question.id,

@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import type { QuizMasterQuestion } from "@scholarkit/contracts";
+import {
+  isWorked,
+  type QuizMasterQuestion,
+  type QuizMasterResult,
+} from "@scholarkit/contracts";
+import { t } from "@scholarkit/i18n";
 import {
   Beside,
   EarlierWork,
@@ -10,10 +15,10 @@ import {
   promptOf,
   QuestionKind,
   QuestionPrompt,
+  wrongLine,
   type Draft,
   type ProblemPart,
 } from "@scholarkit/quiz";
-import { isWorked } from "@scholarkit/contracts";
 import { followed } from "@/lib/quiz-master";
 
 /** The letter of the part a question builds on, among the parts of its problem. */
@@ -24,6 +29,12 @@ export const earlierLetter = (
   const at = parts.findIndex(({ id }) => id === followed(question));
   return at < 0 ? undefined : partLetter(at);
 };
+
+/** The button to try again: it says which line of a worked solution has the mistake. */
+export function againLabel(result: QuizMasterResult): string {
+  const line = wrongLine(result.found);
+  return line === null ? t("Try again") : t("Fix line {number}", { number: line });
+}
 
 /**
  * A question of the quiz master or a drill on the page, with its answer and marks as `children`.
@@ -60,7 +71,7 @@ export function MasterQuestion({
   const given = (
     <>
       <QuestionPrompt question={question} bare={problem !== null} />
-      {letter && earlier && isWorked(earlier) && (
+      {letter && earlier && (isWorked(earlier) || earlier.kind === "equation") && (
         <EarlierWork draft={earlier} letter={letter} />
       )}
       {hint && question.hint && <Hint hint={question.hint} />}

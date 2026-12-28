@@ -95,7 +95,7 @@ describe("editing a quiz", () => {
       conclusion: "Q",
     };
     const content = { description: "", items: [empty, invalid] };
-    const says = { problem: "not_valid" as const, key: null, versions: [] };
+    const says = { problem: "not_valid" as const, key: null, versions: [], way: null };
     const checks = new Map([
       [empty.id, says],
       [invalid.id, says],

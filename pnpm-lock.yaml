@@ -337,6 +337,9 @@ importers:
       '@scholarkit/degree':
         specifier: workspace:*
         version: link:packages/degree
+      '@scholarkit/diagrams':
+        specifier: workspace:*
+        version: link:packages/diagrams
       '@scholarkit/editor':
         specifier: workspace:*
         version: link:packages/editor
@@ -1435,6 +1438,9 @@ importers:
       '@scholarkit/logic-editor':
         specifier: workspace:*
         version: link:../logic-editor
+      '@scholarkit/menu':
+        specifier: workspace:*
+        version: link:../menu
       katex:
         specifier: ^0.19.1
         version: 0.19.1

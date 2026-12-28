@@ -1,6 +1,7 @@
 /* The demo page: the UI kit's tokens with Waypoint's ochre, without Tailwind. */
 @import "../../editor/node_modules/@fontsource-variable/dm-sans/opsz.css";
 @import "../src/quiz.css";
+@import "@scholarkit/menu/menu.css";
 
 :root {
   --background: oklch(1 0 0);

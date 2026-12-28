@@ -85,6 +85,31 @@ export function newQuestion(kind: TeacherQuestionKind): TeacherQuestion {
       return { ...worked, ...NO_CHART, kind, ask: "value", what: "value", of: "" };
     case "chart":
       return { ...worked, ...NO_CHART, kind, told: false };
+    case "solution":
+      return {
+        ...worked,
+        kind,
+        goal: "solve",
+        from: "",
+        name: "x",
+        answer: "",
+        way: [],
+        steps: true,
+        follows: null,
+        uses: "",
+      };
+    case "diagram":
+      return {
+        ...worked,
+        kind,
+        boxes: [],
+        arrows: [],
+        pick: false,
+        extraBoxes: [],
+        extraWords: [],
+        wordsCount: true,
+        wayCounts: true,
+      };
   }
 }
 
@@ -305,6 +330,20 @@ export function problemText(
       return t("It is valid, so there's no counterexample");
     case "letters_differ":
       return t("A letter in the answer isn't explained");
+    case "misfit":
+      return t("Students can't do this with the formula. Choose something else");
+    case "no_solution":
+      return t("Nothing solves this, or every number does");
+    case "unsolved":
+      return t("We can't work this one out. Write the right answer yourself");
+    case "answer_differs":
+      return t("Your answer isn't what the formula gives");
+    case "way_wrong":
+      return t("A line of your own way isn't right");
+    case "same_boxes":
+      return t("Two boxes say the same, or one is empty");
+    case "no_word":
+      return t("An arrow has no word, and others do");
     case "no_earlier_part":
       return t("The part it builds on is gone or comes later");
     case "versions_same":

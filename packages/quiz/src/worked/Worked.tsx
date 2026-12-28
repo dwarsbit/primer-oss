@@ -7,8 +7,13 @@ import {
 } from "@scholarkit/contracts";
 import { t } from "@scholarkit/i18n";
 import { lazy, Suspense, type ReactNode } from "react";
+import { withOr } from "../questions/MathField";
+import { Tex } from "../Tex";
 import type { WorkedDraft } from "./answers";
+import { DiagramShown, DiagramWork } from "./diagrams";
 import { ReadingWork } from "./reading";
+import { SideSlotPlace } from "./slot";
+import { SolutionLines, SolutionWork } from "./solutions";
 import { Argument, readWords, saysWords, worldWords } from "./words";
 import { Formula, Word } from "./Signs";
 
@@ -118,12 +123,33 @@ export function Given({ question }: { question: AskedWork }) {
     // The chart or the table stands where the work is done.
     case "reading":
     case "chart":
+    case "solution":
       return null;
+    // The boxes to pick from, where the work puts them.
+    case "diagram":
+      return <SideSlotPlace />;
   }
 }
 
 /** What the student made in the part this one follows: it is about that, right or not. */
-export function EarlierWork({ draft, letter }: { draft: WorkedDraft; letter: string }) {
+export function EarlierWork({
+  draft,
+  letter,
+}: {
+  draft: WorkedDraft | { kind: "equation"; latex: string };
+  letter: string;
+}) {
+  if (draft.kind === "equation")
+    return draft.latex.trim() ? (
+      <div className="sk-quiz-earlier">
+        <p className="sk-quiz-muted">
+          {t("Your formula in part {letter}", { letter })}
+        </p>
+        <p className="sk-quiz-argument">
+          <Tex latex={draft.latex} />
+        </p>
+      </div>
+    ) : null;
   if (draft.kind === "automaton" && draft.automaton.states.length)
     return (
       <div className="sk-quiz-earlier">
@@ -192,6 +218,10 @@ function inputOf(
     return <ReadingWork question={question} draft={draft} {...rest} />;
   if (question.kind === "chart" && draft.kind === "chart")
     return <ChartWork question={question} draft={draft} {...rest} />;
+  if (question.kind === "solution" && draft.kind === "solution")
+    return <SolutionWork question={question} draft={draft} {...rest} />;
+  if (question.kind === "diagram" && draft.kind === "diagram")
+    return <DiagramWork question={question} draft={draft} {...rest} />;
   return null;
 }
 
@@ -297,6 +327,29 @@ export function WorkedAnswerShown({
           <Loading>
             <ChartShown columns={asked.columns} look={answer.look} />
           </Loading>
+        </div>
+      );
+    case "solution":
+      if (asked.kind !== "solution" || !answer.answer) return null;
+      return (
+        <div className="sk-quiz-answer">
+          <p>
+            {t("The answer:")} <Tex latex={withOr(answer.answer)} />
+          </p>
+          {answer.way.length > 1 && (
+            <>
+              {t("One way to get there:")}
+              <SolutionLines from={asked.from} lines={answer.way} />
+            </>
+          )}
+        </div>
+      );
+    case "diagram":
+      if (asked.kind !== "diagram") return null;
+      return (
+        <div className="sk-quiz-answer">
+          {t("The right diagram:")}
+          <DiagramShown question={asked} draft={answer} />
         </div>
       );
   }

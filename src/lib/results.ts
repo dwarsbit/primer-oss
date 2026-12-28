@@ -111,6 +111,14 @@ function commonText(
     return tn(count, "One wrote {answer}", "{count} wrote {answer}", {
       answer: answer.text.trim() || "ε",
     });
+  if (question.kind === "solution" && answer.kind === "solution") {
+    const last = answer.lines.findLast((line) => line.trim());
+    return last
+      ? tn(count, "One ended at {answer}", "{count} ended at {answer}", {
+          answer: "$" + last + "$",
+        })
+      : "";
+  }
   if (question.kind === "reading" && answer.kind === "reading")
     return tn(count, "One answered {answer}", "{count} answered {answer}", {
       answer:

@@ -1,7 +1,9 @@
 // The demo page: every kind of question, answered and marked without a server.
-// Run `pnpm demo`; ?dark shows dark mode, ?q=sketch one kind, ?q=problem one in parts, ?marked shows the marks.
+// Run `pnpm demo`; ?dark shows dark mode, ?q=sketch one kind, ?q=problem one in parts, ?q=solution, diagram or pick one with its
+// work beside it, ?marked shows the marks.
 
 import type { AskedResult, QuizMasterResult } from "@scholarkit/contracts";
+import { ContextMenuHost } from "@scholarkit/menu";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -17,7 +19,7 @@ import {
   type Draft,
 } from "../src";
 import "./demo.css";
-import { PROBLEM, SAMPLES } from "./samples";
+import { PROBLEM, SAMPLES, WORK } from "./samples";
 
 const params = new URLSearchParams(location.search);
 if (params.has("dark")) document.documentElement.classList.add("dark");
@@ -154,6 +156,34 @@ function ProblemDemo() {
   );
 }
 
+/** A question whose work stands beside it, marked in one way whatever the answer. */
+function WorkDemo({ work }: { work: (typeof WORK)[string] }) {
+  return (
+    <main className="demo" data-wide>
+      <section className="demo-card">
+        <QuizRun
+          items={[work.question]}
+          reveal="each"
+          onAnswer={() => Promise.resolve(work.result)}
+          onMet={() => Promise.resolve(work.result)}
+          onFinish={() => Promise.resolve([])}
+          onAgain={() => location.reload()}
+        />
+      </section>
+    </main>
+  );
+}
+
+const work = WORK[params.get("q") ?? ""];
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>{params.get("q") === "problem" ? <ProblemDemo /> : <Demo />}</StrictMode>,
+  <StrictMode>
+    {work ? (
+      <WorkDemo work={work} />
+    ) : params.get("q") === "problem" ? (
+      <ProblemDemo />
+    ) : (
+      <Demo />
+    )}
+    <ContextMenuHost />
+  </StrictMode>,
 );

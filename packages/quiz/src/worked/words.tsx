@@ -10,7 +10,9 @@ import type {
 import { formatList, formatNumber, t, tn } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
 import { Check, X } from "lucide-react";
+import { DiagramFound } from "./diagram-words";
 import { Formula, Word } from "./Signs";
+import { isOpen, SolutionFound, solutionPrompt } from "./solution-words";
 
 type Kind<K extends AskedWork["kind"]> = Extract<AskedWork, { kind: K }>;
 
@@ -69,6 +71,12 @@ export function workPrompt(question: AskedWork): string {
       return readingPrompt(question);
     case "chart":
       return chartPrompt(question);
+    case "solution":
+      return solutionPrompt(question);
+    case "diagram":
+      return question.words.length
+        ? t("Draw an arrow for each effect, and choose what it does.")
+        : t("Draw the arrows between the boxes.");
   }
 }
 
@@ -594,6 +602,10 @@ export function Evidence({ question, found }: { question: AskedWork; found: Foun
         </>
       );
     }
+    case "solution":
+      return <SolutionFound found={found} />;
+    case "diagram":
+      return <DiagramFound found={found} />;
     case "undecided":
       return (
         <p>
@@ -619,4 +631,5 @@ export const followedWords = (earlier?: string) => ({
 });
 
 export const isUndecided = (found: WorkedFound | null | undefined) =>
-  found?.evidence?.is === "undecided";
+  found?.evidence?.is === "undecided" ||
+  (found?.evidence?.is === "solution" && isOpen(found.evidence));

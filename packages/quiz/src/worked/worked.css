@@ -572,3 +572,498 @@
 .sk-quiz-points [data-right] svg {
   color: var(--success);
 }
+
+/* A worked solution: a formula on each line */
+.sk-quiz-lines {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+.sk-quiz-answer .sk-quiz-lines {
+  margin: 6px 0 0;
+  list-style: none;
+}
+.sk-quiz-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 3px 10px 3px 0;
+  border-radius: 8px;
+}
+.sk-quiz-line-number {
+  flex: none;
+  width: 26px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.sk-quiz-line-formula {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0 2px 6px;
+  font-size: 18px;
+}
+.sk-quiz-line-formula:has(math-field) {
+  overflow: visible;
+}
+.sk-quiz-line-source {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.sk-quiz-line > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted-foreground);
+}
+.sk-quiz-lines [data-mark="right"] .sk-quiz-line > svg {
+  color: var(--success);
+}
+.sk-quiz-lines [data-mark="wrong"] .sk-quiz-line {
+  background: color-mix(in oklch, var(--destructive) 8%, transparent);
+}
+.sk-quiz-lines [data-mark="wrong"] .sk-quiz-line > svg {
+  color: var(--destructive);
+}
+.sk-quiz-lines .sk-quiz-line-note {
+  margin: 4px 0 6px 32px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sk-quiz-lines [data-mark="wrong"] .sk-quiz-line-note {
+  border-color: color-mix(in oklch, var(--destructive) 30%, transparent);
+  background: color-mix(in oklch, var(--destructive) 8%, transparent);
+}
+.sk-quiz-solution .sk-quiz-math {
+  min-height: 38px;
+  padding: 3px 6px;
+  border-color: transparent;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 19px;
+}
+.sk-quiz-solution [data-empty] .sk-quiz-math,
+.sk-quiz-solution .sk-quiz-math:hover {
+  border-color: var(--border);
+}
+.sk-quiz-solution .sk-quiz-math:focus-within {
+  border-color: var(--tint);
+}
+.sk-quiz-solution .sk-quiz-line-formula:has(math-field) {
+  padding-left: 0;
+}
+/* A phone's math keys are for the line someone types in, and only where there is no keyboard. */
+.sk-quiz-solution .sk-quiz-math::part(virtual-keyboard-toggle) {
+  width: 32px;
+  min-width: 0;
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  color: var(--muted-foreground);
+}
+.sk-quiz-solution .sk-quiz-math:not(:focus-within)::part(virtual-keyboard-toggle) {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sk-quiz-math::part(virtual-keyboard-toggle) {
+    display: none;
+  }
+}
+.sk-quiz-line-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin: 4px 0 0;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.sk-quiz-work .sk-quiz-line-add {
+  padding: 0 8px;
+  border-radius: 7px;
+}
+.sk-quiz-line-add:hover:not(:disabled) {
+  background: var(--muted);
+}
+.sk-quiz-line-add:disabled {
+  opacity: 0.5;
+}
+.sk-quiz-line-add svg {
+  width: 14px;
+  height: 14px;
+}
+.sk-quiz-line-add [data-tapped] {
+  display: none;
+}
+@media (hover: none) {
+  .sk-quiz-line-add [data-typed] {
+    display: none;
+  }
+  .sk-quiz-line-add [data-tapped] {
+    display: inline;
+  }
+}
+
+/* A diagram to draw */
+.sk-quiz-diagram-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background)
+    radial-gradient(
+      circle,
+      color-mix(in oklab, var(--muted-foreground) 32%, var(--background)) 1px,
+      transparent 1.2px
+    )
+    0 0 / 20px 20px;
+}
+.sk-quiz-answer .sk-quiz-diagram-frame {
+  margin-top: 6px;
+}
+.sk-quiz-diagram-scroll {
+  /* The sheet fits the room there is, and never makes that room. */
+  contain: inline-size;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.sk-quiz-diagram-sheet {
+  position: relative;
+  margin: 0;
+  transform-origin: 0 0;
+}
+.sk-quiz-diagram-sheet > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+.sk-quiz-box {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 2px 8px;
+  border: 1.5px solid var(--foreground);
+  border-radius: 9px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sk-quiz-work button.sk-quiz-box {
+  padding: 2px 8px;
+  border: 1.5px solid var(--foreground);
+  border-radius: 9px;
+  background: var(--background);
+  font-size: 14px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-tool="arrow"] .sk-quiz-box {
+  cursor: crosshair;
+}
+[data-tool="move"] .sk-quiz-box {
+  cursor: move;
+}
+.sk-quiz-work button.sk-quiz-box:hover {
+  background: color-mix(in oklch, var(--tint) 6%, var(--background));
+}
+.sk-quiz-work button.sk-quiz-box[aria-pressed="true"] {
+  border-color: var(--tint);
+  box-shadow: 0 0 0 3px var(--tint-soft);
+}
+.sk-quiz-work .sk-quiz-box[data-wrong] {
+  border-color: var(--destructive);
+  color: var(--destructive);
+}
+.sk-quiz-work :is(.sk-quiz-box, .sk-quiz-arrow-word, .sk-quiz-pick):focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+.sk-quiz-arrow {
+  color: var(--foreground);
+}
+.sk-quiz-arrow[data-selected] {
+  color: var(--tint);
+}
+.sk-quiz-arrow[data-wrong] {
+  color: var(--destructive);
+}
+.sk-quiz-arrow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.sk-quiz-arrow:is([data-wrong], [data-selected]) path:not([data-hit]) {
+  stroke-width: 2.2;
+}
+.sk-quiz-arrow path[data-head] {
+  fill: currentColor;
+  stroke: none;
+}
+.sk-quiz-arrow path[data-hit] {
+  stroke: transparent;
+  stroke-width: 18;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.sk-quiz-arrow-new {
+  fill: none;
+  stroke: var(--tint);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.sk-quiz-arrow-word {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.sk-quiz-work button.sk-quiz-arrow-word {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--background);
+}
+.sk-quiz-work button.sk-quiz-arrow-word:hover {
+  background: var(--muted);
+}
+.sk-quiz-work .sk-quiz-arrow-word[data-open] {
+  min-width: 28px;
+  justify-content: center;
+  color: var(--muted-foreground);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.sk-quiz-work .sk-quiz-arrow-word[data-bare]:not([data-wrong]) {
+  width: 20px;
+  min-height: 20px;
+  padding: 0;
+  background: none;
+}
+.sk-quiz-work .sk-quiz-arrow-word[data-wrong] {
+  color: var(--destructive);
+}
+.sk-quiz-arrow-word svg {
+  width: 13px;
+  height: 13px;
+}
+.sk-quiz-tools.sk-quiz-diagram-tools {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  background: var(--background);
+}
+.sk-quiz-work .sk-quiz-tool {
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+.sk-quiz-work .sk-quiz-tool[aria-pressed="true"] {
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+}
+/* The tools stand beside the boxes, not over them. */
+.sk-quiz-diagram-frame[data-tool] .sk-quiz-diagram-scroll {
+  margin-left: 56px;
+  min-height: 170px;
+}
+.sk-quiz-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-top: 10px;
+}
+.sk-quiz-views button {
+  height: 28px;
+}
+.sk-quiz-work .sk-quiz-views button {
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.sk-quiz-work .sk-quiz-views button:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.sk-quiz-work .sk-quiz-views button + button {
+  margin-left: -3px;
+  border-radius: 0 7px 7px 0;
+}
+.sk-quiz-work .sk-quiz-views button[aria-pressed="true"] {
+  z-index: 1;
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+  font-weight: 500;
+}
+.sk-quiz-views > span {
+  margin-left: 10px;
+  font-size: 12.5px;
+}
+.sk-quiz-arrows {
+  display: grid;
+  margin-top: 6px;
+}
+.sk-quiz-arrows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  border-top: 1px solid var(--border);
+}
+/* On a phone what an arrow does stands under its boxes. */
+@media (max-width: 560px) {
+  .sk-quiz-arrows li {
+    grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) 30px;
+    padding: 6px 0;
+  }
+  .sk-quiz-arrows .sk-quiz-arrows-end {
+    grid-row: 1;
+    grid-column: 4;
+  }
+  .sk-quiz-arrows .sk-quiz-pick:nth-of-type(3) {
+    grid-column: 1 / 4;
+  }
+  .sk-quiz-arrows li[data-new] .sk-quiz-muted {
+    display: none;
+  }
+}
+.sk-quiz-arrows li:first-child {
+  border-top: 0;
+}
+.sk-quiz-arrows li > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted-foreground);
+}
+.sk-quiz-arrows-end {
+  grid-column: 5;
+  display: grid;
+  place-items: center;
+}
+.sk-quiz-arrows-end svg {
+  width: 16px;
+  height: 16px;
+}
+span.sk-quiz-arrows-end {
+  color: var(--destructive);
+}
+span.sk-quiz-arrows-end[data-right] {
+  color: var(--success);
+}
+.sk-quiz-arrows .sk-quiz-muted {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+}
+.sk-quiz-arrows .sk-quiz-muted svg {
+  width: 13px;
+  height: 13px;
+}
+.sk-quiz-work .sk-quiz-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--input);
+  border-radius: 7px;
+  background: var(--background);
+  font-size: 13px;
+  text-align: left;
+}
+.sk-quiz-pick > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-quiz-pick svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted-foreground);
+}
+.sk-quiz-work .sk-quiz-pick[data-empty] {
+  color: var(--muted-foreground);
+}
+.sk-quiz-work .sk-quiz-pick[data-wrong] {
+  border-color: var(--destructive);
+  color: var(--destructive);
+}
+.sk-quiz-work .sk-quiz-pick:disabled svg {
+  display: none;
+}
+.sk-quiz-tray {
+  margin-bottom: 12px;
+}
+.sk-quiz-tray > p {
+  margin: 0 0 8px;
+}
+.sk-quiz-tray > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--muted);
+}
+.sk-quiz-tray button {
+  margin: 0;
+  padding: 6px 12px;
+  border: 1.2px solid var(--foreground);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sk-quiz-tray button:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+.sk-quiz-tray button:disabled {
+  border-style: dashed;
+  opacity: 0.4;
+  cursor: default;
+}

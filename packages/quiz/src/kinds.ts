@@ -8,7 +8,9 @@ import {
   Hash,
   ListChecks,
   ListOrdered,
+  Radical,
   ListTree,
+  Network,
   PenLine,
   Regex,
   SearchX,
@@ -38,6 +40,8 @@ export const KINDS: Record<QuizKind, { label: string; icon: LucideIcon }> = {
   symbols: { label: msg("Sentence in symbols"), icon: FunctionSquare },
   reading: { label: msg("Read a chart"), icon: ChartCandlestick },
   chart: { label: msg("Make a chart"), icon: ChartColumn },
+  solution: { label: msg("Worked solution"), icon: Radical },
+  diagram: { label: msg("Diagram to draw"), icon: Network },
 };
 
 /** The order the kinds are offered in. */
@@ -46,8 +50,10 @@ export const KIND_ORDER: QuizKind[] = [
   "short",
   "number",
   "equation",
+  "solution",
   "sketch",
   "label",
+  "diagram",
   "order",
   "match",
   "automaton",

@@ -421,6 +421,42 @@ body,
   cursor: pointer;
 }
 
+.solution-answer {
+  overflow-x: auto;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--muted);
+  font-size: 16px;
+}
+.worked-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.worked-chips > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+}
+.worked-chips > li[data-wrong] {
+  padding-right: 2px;
+  color: var(--muted-foreground);
+}
+.worked-chips > li[data-new] {
+  padding-right: 2px;
+  border-style: dashed;
+}
+.worked-chips .quiz-line {
+  width: 9rem;
+  min-height: 26px;
+  padding: 0;
+}
+
 /* Practice and Create, at the top of the sidebar. */
 .side-switch {
   display: grid;
@@ -541,6 +577,7 @@ body,
 }
 .quiz-label {
   display: flex;
+  align-items: center;
   gap: 8px;
   margin-bottom: 4px;
   color: var(--muted-foreground);

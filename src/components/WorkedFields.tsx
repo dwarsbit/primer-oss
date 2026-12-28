@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Check, Dices, LoaderCircle, Plus, X } from "lucide-react";
+import { Check, Dices, Plus, X } from "lucide-react";
 import {
   isWorked,
   WORKED_MOST,
@@ -47,15 +47,15 @@ import {
   WorkedInput,
   worldWords,
 } from "@scholarkit/quiz";
-import { Switch } from "@scholarkit/settings";
-import { problemText } from "@/lib/quiz-edit";
 import { Area } from "./QuestionFields";
-import { Pick } from "./WorkedPick";
+import { Checked, Pick, Toggle } from "./WorkedPick";
 
-// What a teacher writes for a question that the engines of Automata, Logic and Chart mark. The file loads
+// What a teacher writes for a question that our engines mark. The file loads
 // with the first one that opens, as the engines and editors come with it.
 
 const ChartFields = lazy(() => import("./ChartFields"));
+const SolutionFields = lazy(() => import("./SolutionFields"));
+const DiagramFields = lazy(() => import("./DiagramFields"));
 
 type Worked = Extract<TeacherQuestion, { kind: WorkedKind }>;
 type Of<Kind extends WorkedKind> = Extract<Worked, { kind: Kind }>;
@@ -74,7 +74,9 @@ export default function WorkedFields(props: WorkedFieldsProps) {
   return (
     <div className="grid gap-3">
       <Own {...props} />
-      <Versions {...props} />
+      {props.question.kind !== "solution" && props.question.kind !== "diagram" && (
+        <Versions {...props} />
+      )}
     </div>
   );
 }
@@ -103,57 +105,19 @@ function Own({ question, ...rest }: WorkedFieldsProps): ReactNode {
           </ChartFields>
         </Suspense>
       );
+    case "solution":
+      return (
+        <Suspense fallback={null}>
+          <SolutionFields question={question} {...rest} />
+        </Suspense>
+      );
+    case "diagram":
+      return (
+        <Suspense fallback={null}>
+          <DiagramFields question={question} {...rest} />
+        </Suspense>
+      );
   }
-}
-
-function Toggle({
-  on,
-  label,
-  detail,
-  onChange,
-}: {
-  on: boolean;
-  label: string;
-  detail?: ReactNode;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <Switch checked={on} onChange={onChange} label={label} />
-      <span aria-hidden>{label}</span>
-      {detail && <span className="text-muted-foreground">{detail}</span>}
-    </div>
-  );
-}
-
-/** Whether it works, as the engines see it, or what a right answer is. */
-function Checked({
-  question,
-  check,
-  children,
-}: {
-  question: Worked;
-  check: QuestionCheckResponse | undefined;
-  /** What to show once it works. */
-  children?: (key: AskedKey) => ReactNode;
-}) {
-  if (!check)
-    return (
-      <p
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-        role="status"
-      >
-        <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-        {t("Working out the answer…")}
-      </p>
-    );
-  if (check.problem)
-    return (
-      <p className="text-xs text-warning" role="status">
-        {problemText(check.problem, question.kind)}
-      </p>
-    );
-  return check.key && children ? <>{children(check.key)}</> : null;
 }
 
 // ---------- Automata and languages ----------

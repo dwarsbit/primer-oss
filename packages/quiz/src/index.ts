@@ -24,6 +24,14 @@ export { KIND_ORDER, kindLabel, KINDS } from "./kinds";
 export { Marks, RightAnswer } from "./Marks";
 export { AnswerInput, Hint, promptOf, QuestionKind, QuestionPrompt } from "./Question";
 export { Equation } from "./questions/Equation";
+export {
+  focusOn,
+  MathField,
+  MathKeys,
+  withOr,
+  type Field,
+  type Key,
+} from "./questions/MathField";
 export { QuizAnswers, QuizRun, type RunAnswer } from "./Run";
 export { Quote, Show } from "./Show";
 export { arrayMove, SortableRows, useSortableRow } from "./Sortable";
@@ -45,4 +53,7 @@ export {
   WorkedAnswerShown,
   WorkedInput,
 } from "./worked/Worked";
+export { wrongLine } from "./worked/solution-words";
+export { SolutionLines, solutionKeys } from "./worked/solutions";
+export { DiagramShown } from "./worked/diagrams";
 export { Argument, Evidence, saysWords, worldWords } from "./worked/words";

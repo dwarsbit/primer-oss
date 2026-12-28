@@ -4,7 +4,7 @@ import { ServerError } from "@scholarkit/editor/lib/account";
 import { nextLevel } from "./quiz-master";
 
 /**
- * Drills: truth tables, proofs, automata and charts made by code, as many as someone wants. They cost no
+ * Drills: math, truth tables, proofs, automata and charts made by code, as many as someone wants. They cost no
  * credits, and are on every plan (POST /api/primer/drills and /drills/answer).
  */
 
@@ -44,6 +44,26 @@ export const DRILL_WORDS: Record<DrillKind, { title: string; text: string }> = {
     title: msg("Find a word"),
     text: msg("Find a word that an automaton or an expression accepts."),
   },
+  equations: {
+    title: msg("Equations"),
+    text: msg("Solve an equation or an inequality, line by line."),
+  },
+  systems: {
+    title: msg("Systems of equations"),
+    text: msg("Find the values that fit two or three equations."),
+  },
+  derivatives: {
+    title: msg("Derivatives"),
+    text: msg("Use the product, quotient and chain rules."),
+  },
+  integrals: {
+    title: msg("Integrals"),
+    text: msg("Find an integral, or the area under a curve."),
+  },
+  matrices: {
+    title: msg("Matrices"),
+    text: msg("Multiply two matrices, or find a determinant or an inverse."),
+  },
   reading: {
     title: msg("Read a chart"),
     text: msg("Read a value, a median or a quartile from a chart."),
@@ -56,6 +76,10 @@ export const DRILL_WORDS: Record<DrillKind, { title: string; text: string }> = {
 
 /** The drills as the page lists them. */
 export const DRILL_GROUPS: ReadonlyArray<{ title: string; drills: DrillKind[] }> = [
+  {
+    title: msg("Math"),
+    drills: ["equations", "systems", "derivatives", "integrals", "matrices"],
+  },
   { title: msg("Logic"), drills: ["tables", "arguments", "proofs"] },
   {
     title: msg("Automata and languages"),

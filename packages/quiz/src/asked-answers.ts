@@ -31,6 +31,8 @@ export const ASKED_KINDS: Record<
   symbols: KINDS.symbols,
   reading: KINDS.reading,
   chart: KINDS.chart,
+  solution: KINDS.solution,
+  diagram: KINDS.diagram,
   exercise: { label: msg("Exercise"), icon: NotebookPen },
 };
 

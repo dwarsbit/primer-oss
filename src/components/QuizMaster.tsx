@@ -76,7 +76,7 @@ import type { Check, Day, Topic } from "@scholarkit/degree/year";
 import { useOpenSource } from "@/lib/use-open-source";
 import { masterCard } from "@/lib/keep";
 import { KeepCard, type KeepCards } from "./KeepCard";
-import { earlierLetter, MasterQuestion } from "./MasterQuestion";
+import { againLabel, earlierLetter, MasterQuestion } from "./MasterQuestion";
 
 type Run =
   | { kind: "writing" }
@@ -568,6 +568,17 @@ function Practice({
   );
 }
 
+/** Work that shows where it goes wrong after the first try, not only that it does. */
+const SHOWS_WHERE: ReadonlySet<string> = new Set(["solution", "diagram"]);
+
+/** The answer to an earlier part, to show with the part that builds on it. */
+const earlierDraft = (answer: QuizMasterAnswer): Draft | undefined =>
+  isWorked(answer)
+    ? workDraftOf(answer)
+    : answer.kind === "equation"
+      ? answer
+      : undefined;
+
 function PracticeQuestion({
   server,
   token,
@@ -630,7 +641,7 @@ function PracticeQuestion({
         const one = asked.find((done) => done.question.id === part.id);
         return one && verdictOf(one);
       }}
-      earlier={earlier && isWorked(earlier) ? workDraftOf(earlier) : undefined}
+      earlier={earlier ? earlierDraft(earlier) : undefined}
       hint={hint}
     >
       <AnswerInput
@@ -638,7 +649,9 @@ function PracticeQuestion({
         draft={draft}
         onChange={setDraft}
         disabled={busy || result !== null}
-        result={final && result ? result : undefined}
+        result={
+          (final || SHOWS_WHERE.has(question.kind)) && result ? result : undefined
+        }
       />
       {result && (
         <Marks
@@ -713,7 +726,7 @@ function PracticeQuestion({
                 setResult(null);
               }}
             >
-              {t("Try again")}
+              {againLabel(result)}
             </button>
           </>
         )}

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { partLetter } from "./asked-answers";
 import { Picture } from "./Asked";
 import { TextWithMath } from "./Tex";
+import { SideSlotHost } from "./worked/slot";
 
 /**
  * The question at the left and the work at the right, as large as there is room for. In a narrow
@@ -12,12 +13,14 @@ import { TextWithMath } from "./Tex";
  */
 export function Beside({ side, children }: { side: ReactNode; children: ReactNode }) {
   return (
-    <div className="sk-quiz-beside">
-      <div>
-        <div className="sk-quiz-side">{side}</div>
-        <div className="sk-quiz-sheet">{children}</div>
+    <SideSlotHost>
+      <div className="sk-quiz-beside">
+        <div>
+          <div className="sk-quiz-side">{side}</div>
+          <div className="sk-quiz-sheet">{children}</div>
+        </div>
       </div>
-    </div>
+    </SideSlotHost>
   );
 }
 

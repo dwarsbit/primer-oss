@@ -2,6 +2,8 @@
 
 import type {
   AskedItem,
+  AskedQuestion,
+  AskedResult,
   DrawnAutomaton,
   QuizMasterQuestion,
   QuizMasterResult,
@@ -583,3 +585,120 @@ export const SAMPLES: Array<{
     },
   },
 ];
+
+const box = (id: string, text: string, x: number, y: number, w: number) => ({
+  id,
+  text,
+  at: { x, y, w, h: 46 },
+});
+const cortisol = {
+  hint: "Too much of it makes the body ask for less.",
+  picture: null,
+  prompt:
+    "How does the body keep its level of cortisol steady? Draw an arrow for each effect, and choose what it does.",
+  kind: "diagram" as const,
+  words: ["inhibits", "releases", "stimulates"],
+  way: true,
+};
+const unmarked = {
+  self: false,
+  points: [],
+  met: null,
+  gaps: [],
+  notes: [],
+  solution: "",
+};
+const BOXES = [
+  box("b1", "Adrenal cortex", 325, 287, 150),
+  box("b2", "Cortisol", 70, 202, 120),
+  box("b3", "Hypothalamus", 225, 37, 150),
+  box("b4", "Pituitary gland", 455, 147, 150),
+];
+const RIGHT_DIAGRAM = {
+  kind: "diagram" as const,
+  boxes: BOXES.map(({ id, at }) => ({ id, x: at.x, y: at.y })),
+  arrows: [
+    { from: "b3", to: "b4", word: "stimulates" },
+    { from: "b4", to: "b1", word: "stimulates" },
+    { from: "b1", to: "b2", word: "releases" },
+    { from: "b2", to: "b3", word: "inhibits" },
+    { from: "b2", to: "b4", word: "inhibits" },
+  ],
+};
+const DIAGRAM_RESULT: AskedResult = {
+  ...unmarked,
+  verdict: "partly",
+  key: RIGHT_DIAGRAM,
+  found: {
+    followed: false,
+    evidence: {
+      is: "diagram",
+      arrows: ["right", "right", "right", "word"],
+      of: 5,
+      missing: 1,
+      wrongBoxes: [],
+      missingBoxes: 0,
+    },
+  },
+};
+
+/** Questions with their work beside them, and how the answer is marked. */
+export const WORK: Record<string, { question: AskedQuestion; result: AskedResult }> = {
+  solution: {
+    question: {
+      id: "s1",
+      kind: "solution",
+      prompt:
+        "Solve $x^2-6x+5=0$ by completing the square. Write one step on each line.",
+      hint: "What do you add to make a square?",
+      picture: null,
+      goal: "solve",
+      name: "x",
+      from: "x^2-6x+5=0",
+      steps: true,
+      follows: null,
+      uses: null,
+    },
+    result: {
+      ...unmarked,
+      verdict: "partly",
+      key: {
+        kind: "solution",
+        answer: "x=1 \\lor x=5",
+        way: ["(x-3)^2=4", "x-3=\\pm 2", "x=1 \\lor x=5"],
+      },
+      found: {
+        followed: false,
+        evidence: {
+          is: "solution",
+          lines: [
+            { is: "right", rounded: false },
+            { is: "loses", value: "x=1", slip: null, from: 0 },
+            { is: "right", rounded: false },
+          ],
+          reached: false,
+          unfinished: false,
+          found: { right: 1, of: 2 },
+          noConstant: false,
+          shown: true,
+        },
+      },
+    },
+  },
+  diagram: {
+    question: { ...cortisol, id: "d1", boxes: BOXES },
+    result: DIAGRAM_RESULT,
+  },
+  pick: {
+    question: {
+      ...cortisol,
+      id: "d2",
+      boxes: [
+        ...BOXES,
+        box("b5", "Insulin", 0, 0, 120),
+        box("b6", "Thyroid gland", 0, 0, 120),
+      ].map((one) => ({ ...one, at: null })),
+    },
+    result: DIAGRAM_RESULT,
+  },
+};

@@ -325,7 +325,7 @@ describe("the quiz master", () => {
   it("leaves sketches out without a pen or mouse", () => {
     expect(answerableKinds(true)).toContain("sketch");
     expect(answerableKinds(false)).not.toContain("sketch");
-    expect(answerableKinds(false)).toHaveLength(15);
+    expect(answerableKinds(false)).toHaveLength(17);
   });
 
   it("shows the time left as minutes and seconds", () => {

@@ -442,7 +442,7 @@ function Asked({
       {!side && <Prompt question={question} letter={letter} />}
       <Picture picture={question.picture} />
       {isWorked(question) && <Given question={question} />}
-      {earlier && follows && isWorked(follows) && (
+      {earlier && follows && (isWorked(follows) || follows.kind === "equation") && (
         <EarlierWork draft={follows} letter={earlier} />
       )}
       {hint && <Hint hint={question.hint} />}

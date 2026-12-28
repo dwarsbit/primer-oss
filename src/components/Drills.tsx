@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  Braces,
+  Grid2x2,
+  LoaderCircle,
+  Radical,
+  Sigma,
+  type LucideIcon,
+} from "lucide-react";
 import {
   isWorked,
   type DrillKind,
@@ -34,9 +42,14 @@ import {
 } from "@/lib/drills";
 import { server } from "@/lib/server";
 import { go } from "@/lib/views";
-import { MasterQuestion } from "./MasterQuestion";
+import { againLabel, MasterQuestion } from "./MasterQuestion";
 
-const ICONS: Record<DrillKind, (typeof KINDS)[keyof typeof KINDS]["icon"]> = {
+const ICONS: Record<DrillKind, LucideIcon> = {
+  equations: Radical,
+  systems: Braces,
+  derivatives: Sigma,
+  integrals: Sigma,
+  matrices: Grid2x2,
   tables: KINDS.table.icon,
   arguments: KINDS.counterexample.icon,
   proofs: KINDS.proof.icon,
@@ -342,7 +355,7 @@ function Exercise({
               className={PRIMARY_BUTTON}
               onClick={() => setResult(null)}
             >
-              {t("Try again")}
+              {againLabel(result)}
             </button>
           </>
         )}

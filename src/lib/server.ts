@@ -45,6 +45,8 @@ import type {
   PrimerClassRequest,
   PrimerClassesResponse,
   PrimerClassResponse,
+  OwnNumbersRequest,
+  OwnNumbersResponse,
   QuestionCheckRequest,
   QuestionCheckResponse,
   QuizAttempt,
@@ -285,6 +287,11 @@ export class PrimerServer extends AccountServer implements QuizServer {
   /** Whether a question that our engines mark works, with a right answer to it. */
   checkQuestion(request: QuestionCheckRequest): Promise<QuestionCheckResponse> {
     return this.call("POST", "/api/primer/questions/check", { json: request });
+  }
+
+  /** A worked solution's formula with other numbers, one for each version. */
+  ownNumbers(request: OwnNumbersRequest): Promise<OwnNumbersResponse> {
+    return this.call("POST", "/api/primer/questions/numbers", { json: request });
   }
 
   /** The draft as it is now becomes what students get, everywhere the quiz is shared. */
