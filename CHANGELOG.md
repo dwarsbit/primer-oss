@@ -35,3 +35,4 @@
 - **Empty views**: a page with nothing in it, such as **Exams** or an empty deck, says so in the middle.
 - **Loading screen**: the four shapes of the Scholarkit icon go round while Primer opens. A ring turned there. They stand still when your device asks for less motion.
 - **AI apps**: let your own AI app, such as Claude or ChatGPT, read your decks and add cards to them. You choose what it may do when you connect it. Each card it adds says which app added it. With Plus and Pro.
+- **Dark mode**: main buttons have a thin border, as they have in light mode.
