@@ -6,7 +6,6 @@ import {
   teacherQuestionKinds,
   type TeacherQuestionKind,
 } from "@scholarkit/contracts";
-import { useBuyCredits, useUpgrade } from "@scholarkit/account-menu";
 import type { Course } from "@scholarkit/degree/year";
 import type { ServerProject } from "@scholarkit/editor/lib/account";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
@@ -22,16 +21,8 @@ import {
 } from "@/lib/draft-questions";
 import type { FoundQuestion } from "@/lib/import/found";
 import { hasWorked } from "@/lib/worked";
-import {
-  MOST_PICKED,
-  quizCandidates,
-  quizNeedsPlan,
-  quizTopic,
-  quizUsedUp,
-  sourceLine,
-} from "@/lib/quiz";
+import { MOST_PICKED, quizCandidates, quizTopic, sourceLine } from "@/lib/quiz";
 import { server } from "@/lib/server";
-import { draftQuestionsOffer } from "@/lib/upgrade-offers";
 import { FIELD } from "./CardDialog";
 import { FoundQuestions, type KeepQuestions } from "./FoundQuestions";
 
@@ -51,6 +42,8 @@ export function DraftQuestions({
   title,
   asked,
   room,
+  written,
+  onWrite,
   onKeep,
   onClose,
 }: {
@@ -61,6 +54,10 @@ export function DraftQuestions({
   /** What the quiz asks already. */
   asked: string[];
   room: number;
+  /** The drafts, once they are written, to check. */
+  written: FoundQuestion[] | null;
+  /** Writes them, after this dialog closes: it takes a minute or two. */
+  onWrite: (write: () => Promise<FoundQuestion[]>) => void;
   onKeep: KeepQuestions;
   onClose: () => void;
 }) {
@@ -82,13 +79,7 @@ export function DraftQuestions({
   const [filter, setFilter] = useState("");
   const [sources, setSources] = useState<Sources | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
-  const [writing, setWriting] = useState<DraftSource[] | null>(null);
-  const [failed, setFailed] = useState<{ problem: string; usedUp: boolean } | null>(
-    null,
-  );
-  const [drafts, setDrafts] = useState<FoundQuestion[] | null>(null);
-  const upgrade = useUpgrade();
-  const buyCredits = useBuyCredits();
+  const [drafts, setDrafts] = useState(written);
 
   useEffect(() => {
     let live = true;
@@ -174,38 +165,6 @@ export function DraftQuestions({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [place]);
 
-  useEffect(() => {
-    if (!writing) return;
-    let live = true;
-    server
-      .quizDrafts({
-        topic: subject,
-        sources: writing.map((one) => one.source),
-        kinds,
-        count: Math.min(count, room),
-        language: currentLanguage(),
-        asked,
-      })
-      .then(
-        (answer) => {
-          if (!live) return;
-          setWriting(null);
-          setDrafts(draftedQuestions(answer, writing));
-        },
-        (error: unknown) => {
-          if (!live) return;
-          setWriting(null);
-          setFailed({ problem: draftProblem(error), usedUp: quizUsedUp(error) });
-          if (quizNeedsPlan(error)) upgrade?.(draftQuestionsOffer());
-        },
-      );
-    return () => {
-      live = false;
-    };
-    // What was asked for when it started.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [writing]);
-
   if (drafts)
     return (
       <Dialog
@@ -228,27 +187,6 @@ export function DraftQuestions({
       </Dialog>
     );
 
-  if (writing)
-    return (
-      <Dialog
-        title={t("Draft questions")}
-        className="questions-dialog"
-        onClose={onClose}
-      >
-        <div className="grid h-56 place-items-center content-center gap-3 text-[13px] text-muted-foreground">
-          <LoaderCircle className="size-5 animate-spin" aria-hidden />
-          <p role="status">
-            {t("Writing questions from what you picked. This can take a minute.")}
-          </p>
-        </div>
-        <div className="flex justify-end">
-          <button type="button" className={BUTTON} onClick={() => setWriting(null)}>
-            {t("Cancel")}
-          </button>
-        </div>
-      </Dialog>
-    );
-
   const list = sources?.of === place ? sources.list : null;
   const narrowed = filter.trim().toLocaleLowerCase();
   const shown = (list ?? []).filter(
@@ -259,8 +197,20 @@ export function DraftQuestions({
   );
   const nowhere = !from && projects !== null;
   const start = () => {
-    setFailed(null);
-    setWriting(picked.flatMap((key) => (list ?? []).filter((one) => one.key === key)));
+    const from = picked.flatMap((key) => (list ?? []).filter((one) => one.key === key));
+    onWrite(async () =>
+      draftedQuestions(
+        await server.quizDrafts({
+          topic: subject,
+          sources: from.map((one) => one.source),
+          kinds,
+          count: Math.min(count, room),
+          language: currentLanguage(),
+          asked,
+        }),
+        from,
+      ),
+    );
   };
 
   return (
@@ -440,11 +390,6 @@ export function DraftQuestions({
           </fieldset>
         </div>
       )}
-      {failed && (
-        <p className="mt-3 text-[13px] text-destructive" role="alert">
-          {failed.problem}
-        </p>
-      )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {!nowhere && (
           <div
@@ -468,21 +413,14 @@ export function DraftQuestions({
         <button type="button" className={BUTTON} onClick={onClose}>
           {t("Cancel")}
         </button>
-        {failed?.usedUp && buyCredits && (
-          <button type="button" className={PRIMARY_BUTTON} onClick={buyCredits}>
-            {t("Buy credits")}
-          </button>
-        )}
-        {!(failed?.usedUp && buyCredits) && (
-          <button
-            type="button"
-            className={PRIMARY_BUTTON}
-            disabled={!picked.length || !kinds.length || !subject.title}
-            onClick={start}
-          >
-            {tn(Math.min(count, room), "Draft one question", "Draft {count} questions")}
-          </button>
-        )}
+        <button
+          type="button"
+          className={PRIMARY_BUTTON}
+          disabled={!picked.length || !kinds.length || !subject.title}
+          onClick={start}
+        >
+          {tn(Math.min(count, room), "Draft one question", "Draft {count} questions")}
+        </button>
       </div>
     </Dialog>
   );

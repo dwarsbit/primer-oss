@@ -215,6 +215,8 @@ export interface WorkProps<Kind extends AskedWork["kind"] = AskedWork["kind"]> {
   question: Extract<AskedWork, { kind: Kind }>;
   draft: Extract<WorkedDraft, { kind: Kind }>;
   onChange: (draft: WorkedDraft) => void;
+  /** Enter in a field that takes a number. */
+  onEnter?: () => void;
   disabled?: boolean;
   /** After marking: what was found is shown in the work itself. */
   found?: WorkedFound | null;

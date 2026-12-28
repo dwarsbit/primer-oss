@@ -87,15 +87,21 @@ export function AnswerInput({
   question,
   draft,
   onChange,
+  onEnter,
   disabled,
   result,
+  tried,
 }: {
   question: QuizMasterQuestion;
   draft: Draft;
   onChange: (draft: Draft) => void;
+  /** Enter in a field for a number. */
+  onEnter?: () => void;
   disabled?: boolean;
   /** After marking: shows the right answer where the answer was given. */
   result?: QuizMasterResult;
+  /** After a try that wasn't right, before the right answer shows. */
+  tried?: boolean;
 }) {
   const key = result?.key;
   if (isWorked(question) && isWorked(draft))
@@ -104,6 +110,7 @@ export function AnswerInput({
         question={question}
         draft={draft}
         onChange={onChange}
+        onEnter={onEnter}
         disabled={disabled}
         found={result?.found}
         marked={result !== undefined}
@@ -118,6 +125,7 @@ export function AnswerInput({
         onChange={(picked) => onChange({ kind: "choice", picked })}
         disabled={disabled}
         answer={key?.kind === "choice" ? key : undefined}
+        tried={tried}
       />
     );
   if (question.kind === "number" && draft.kind === "number")
@@ -126,6 +134,7 @@ export function AnswerInput({
         text={draft.text}
         unit={question.unit}
         onChange={(text) => onChange({ kind: "number", text })}
+        onEnter={onEnter}
         disabled={disabled}
       />
     );

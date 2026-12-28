@@ -9,7 +9,12 @@ import { dateOf, daysBetween, type Course, type Day } from "@scholarkit/degree/y
 import { courseColor, fromToday, lectureLabel, longDay } from "@/lib/labels";
 import { EXAM_MINUTES } from "@/lib/quiz-master";
 import { reviewMinutes } from "@/lib/cards";
-import { type ComingExam, examToRehearse, practicedTopics } from "@/lib/today";
+import {
+  AHEAD_DAYS,
+  type ComingExam,
+  examToRehearse,
+  practicedTopics,
+} from "@/lib/today";
 import type { View } from "@/lib/views";
 import { basedOn, ConfidenceBars, ConfidenceLabel } from "./Confidence";
 
@@ -184,6 +189,7 @@ export function Today({
   const shown = spots.slice(0, 6);
   const practiced = practicedTopics(courses, today);
 
+  const soon = exams.some((one) => daysBetween(today, one.exam.due) <= AHEAD_DAYS);
   const title =
     spots.length > 0
       ? tn(
@@ -191,7 +197,7 @@ export function Today({
           "One weak spot before your exams",
           "{count} weak spots before your exams",
         )
-      : exams.some((one) => daysBetween(today, one.exam.due) <= 28)
+      : soon
         ? t("You're on top of your exams")
         : t("No exams in the next four weeks");
   const line = first
@@ -206,11 +212,13 @@ export function Today({
             ? t("{topic} is still shaky.", { topic: first.topic.title })
             : t("{topic} is getting there.", { topic: first.topic.title })
       }`
-    : exams.length > 0
+    : soon
       ? t(
           "Every topic of the coming exams is fairly sure or solid. Practice any topic from its course.",
         )
-      : t("Practice any topic from its course, or add your exams in Waypoint.");
+      : exams.length > 0
+        ? t("Practice any topic from its course.")
+        : t("Practice any topic from its course, or add your exams in Waypoint.");
 
   return (
     <>

@@ -11,6 +11,7 @@ export function Choice({
   onChange,
   disabled,
   answer,
+  tried,
 }: {
   choices: string[];
   multiple: boolean;
@@ -19,6 +20,8 @@ export function Choice({
   disabled?: boolean;
   /** After marking: the right choices. */
   answer?: Extract<QuizMasterKey, { kind: "choice" }>;
+  /** After a try that wasn't right, while the right choices aren't told yet. */
+  tried?: boolean;
 }) {
   const toggle = (n: number) =>
     onChange(
@@ -40,6 +43,8 @@ export function Choice({
       {choices.map((choice, n) => {
         const right = answer?.picked.includes(n);
         const chosen = picked.includes(n);
+        // One pick that wasn't right is wrong; of several, some may be right.
+        const wrong = chosen && (answer ? !right : tried === true && !multiple);
         return (
           <button
             key={n}
@@ -47,9 +52,8 @@ export function Choice({
             role={multiple ? "checkbox" : "radio"}
             aria-checked={chosen}
             className="sk-quiz-choice"
-            data-mark={
-              answer ? (right ? "right" : chosen ? "wrong" : undefined) : undefined
-            }
+            data-mark={wrong ? "wrong" : right ? "right" : undefined}
+            data-tried={(tried && chosen && !answer) || undefined}
             disabled={disabled}
             onClick={() => toggle(n)}
           >
@@ -58,7 +62,7 @@ export function Choice({
               data-round={!multiple || undefined}
               aria-hidden
             >
-              {chosen && <Check size={12} />}
+              {chosen && (wrong ? <X size={12} /> : <Check size={12} />)}
             </span>
             <span className="sk-quiz-grow">
               <TextWithMath text={choice} />
@@ -66,9 +70,7 @@ export function Choice({
             {answer && right && (
               <Check size={15} className="sk-quiz-right" aria-label={t("Right")} />
             )}
-            {answer && chosen && !right && (
-              <X size={15} className="sk-quiz-wrong" aria-label={t("Wrong")} />
-            )}
+            {wrong && <X size={15} className="sk-quiz-wrong" aria-label={t("Wrong")} />}
           </button>
         );
       })}

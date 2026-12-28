@@ -90,6 +90,7 @@ export function Review({
   decks,
   courses,
   menu,
+  onReviewed,
   onClose,
 }: {
   /** Only this deck's cards; null for every deck. */
@@ -97,6 +98,8 @@ export function Review({
   decks: PrimerDeck[];
   courses: Course[];
   menu: ReactNode;
+  /** After an answer is kept, also when the person has gone on to another page by then. */
+  onReviewed: () => void;
   onClose: (reviewed: number) => void;
 }) {
   const [queue, setQueue] = useState<PrimerCard[] | null>(null);
@@ -163,13 +166,14 @@ export function Review({
               (one) => answer.cards.find((fresh) => fresh.id === one.id) ?? one,
             ) ?? current,
         );
+        onReviewed();
         return true;
       } catch {
         setUnsent((current) => [...current, ...reviews]);
         return false;
       }
     },
-    [],
+    [onReviewed],
   );
 
   const rate = useCallback(

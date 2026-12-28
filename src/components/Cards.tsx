@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { PrimerCard, PrimerCardInput, PrimerDeck } from "@scholarkit/contracts";
-import { useAccountPlan, useUpgrade } from "@scholarkit/account-menu";
+import { useAccountPlan } from "@scholarkit/account-menu";
 import {
   BUTTON,
   Dialog,
@@ -29,12 +29,12 @@ import { cn } from "@scholarkit/editor/lib/cn";
 import { TextWithMath } from "@scholarkit/quiz";
 import { t, tn } from "@scholarkit/i18n";
 import { openContextMenu } from "@scholarkit/menu";
-import type { Course } from "@scholarkit/degree/year";
+import type { Course, Topic } from "@scholarkit/degree/year";
 import { readAnkiText } from "@/lib/anki";
-import { isDue, nextLabel, oftenForgotten, strength } from "@/lib/cards";
+import { isDueToday, nextLabel, oftenForgotten, strength } from "@/lib/cards";
 import { draftCards } from "@/lib/draft";
+import { useDrafts } from "@/lib/draft-work";
 import { courseColor } from "@/lib/labels";
-import { quizProblem } from "@/lib/quiz";
 import { server } from "@/lib/server";
 import {
   flashcardsIn,
@@ -47,7 +47,6 @@ import {
   topicForPage,
   type FoundCard,
 } from "@/lib/sources";
-import { draftOffer } from "@/lib/upgrade-offers";
 import type { View } from "@/lib/views";
 import { CardDialog, FIELD } from "./CardDialog";
 import { FoundCards } from "./FoundCards";
@@ -102,6 +101,16 @@ export function Cards({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<PrimerCard | null>(null);
   const [adding, setAdding] = useState<Adding | null>(null);
+  const drafting = useDrafts();
+  const { ready } = drafting;
+  // The drafts for this deck, as FoundCards loads them.
+  const drafted = useMemo(
+    () =>
+      ready?.kind === "cards" && ready.deck === deck?.id
+        ? () => Promise.resolve(ready.found)
+        : null,
+    [ready, deck?.id],
+  );
   const [now] = useState(() => new Date());
   const [naming, setNaming] = useState(false);
 
@@ -131,7 +140,7 @@ export function Cards({
     const all = cards ?? [];
     return {
       all: all.length,
-      due: all.filter((card) => card.state !== "new" && isDue(card, now)).length,
+      due: all.filter((card) => isDueToday(card, now)).length,
       new: all.filter((card) => card.state === "new" && !card.suspended).length,
       forgotten: all.filter(oftenForgotten).length,
       suspended: all.filter((card) => card.suspended).length,
@@ -141,7 +150,7 @@ export function Cards({
   const shown = useMemo(() => {
     const words = query.trim().toLocaleLowerCase();
     return (cards ?? []).filter((card) => {
-      if (filter === "due" && !(card.state !== "new" && isDue(card, now))) return false;
+      if (filter === "due" && !isDueToday(card, now)) return false;
       if (filter === "new" && !(card.state === "new" && !card.suspended)) return false;
       if (filter === "forgotten" && !oftenForgotten(card)) return false;
       if (filter === "suspended" && !card.suspended) return false;
@@ -360,7 +369,7 @@ export function Cards({
                       <td
                         className={cn(
                           "whitespace-nowrap",
-                          isDue(card, now) && card.state !== "new"
+                          isDueToday(card, now)
                             ? "font-medium text-tint-foreground"
                             : "text-muted-foreground",
                         )}
@@ -415,7 +424,29 @@ export function Cards({
           onClose={() => setNaming(false)}
         />
       )}
-      {deck && adding && adding !== "write" && (
+      {deck && course && adding === "draft" && (
+        <DraftCards
+          course={course}
+          onDraft={(topic) => {
+            setAdding(null);
+            drafting.draftCards(deck.id, topic.title, () =>
+              draftCards(server, course, topic),
+            );
+          }}
+          onClose={() => setAdding(null)}
+        />
+      )}
+      {drafted && (
+        <FoundCards
+          title={t("Drafted cards")}
+          intro={t("Change a question where it needs it, and tick the ones to keep.")}
+          load={drafted}
+          empty={t("No cards could be drafted on this topic.")}
+          onKeep={keep}
+          onClose={drafting.clear}
+        />
+      )}
+      {deck && adding && adding !== "write" && adding !== "draft" && (
         <AddFrom
           adding={adding}
           course={course}
@@ -666,22 +697,62 @@ function AddCards({
   );
 }
 
-/** Cards from somewhere: Binder highlights, Cursive flashcards, drafted, or Anki's text. */
+/** The topic to draft cards on. Writing them goes on after this closes. */
+function DraftCards({
+  course,
+  onDraft,
+  onClose,
+}: {
+  course: Course;
+  onDraft: (topic: Topic) => void;
+  onClose: () => void;
+}) {
+  const [picked, setPicked] = useState(course.topics[0]?.id ?? "");
+  const topic = course.topics.find((one) => one.id === picked);
+  return (
+    <Dialog title={t("Draft cards from my notes")} onClose={onClose}>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {t(
+          "Primer writes cards on a topic from your lecture notes and readings. You check every card before it's kept.",
+        )}
+      </p>
+      <Select
+        className="mt-3 h-8 w-full rounded-md border bg-background px-2 text-[13px]"
+        aria-label={t("Topic")}
+        value={picked}
+        options={course.topics.map((one) => ({ value: one.id, label: one.title }))}
+        onChange={setPicked}
+      />
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" className={BUTTON} onClick={onClose}>
+          {t("Cancel")}
+        </button>
+        <button
+          type="button"
+          className={PRIMARY_BUTTON}
+          disabled={!topic}
+          onClick={() => topic && onDraft(topic)}
+        >
+          {t("Draft cards")}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Cards from somewhere: Binder highlights, Cursive flashcards, or Anki's text. */
 function AddFrom({
   adding,
   course,
   onKeep,
   onClose,
 }: {
-  adding: Exclude<Adding, "write">;
+  adding: Exclude<Adding, "write" | "draft">;
   course: Course | null;
   onKeep: (cards: PrimerCardInput[]) => Promise<void>;
   onClose: () => void;
 }) {
-  const [topic, setTopic] = useState(course?.topics[0]?.title ?? "");
-  const [drafting, setDrafting] = useState<(() => Promise<FoundCard[]>) | null>(null);
   const [anki, setAnki] = useState<(() => Promise<FoundCard[]>) | null>(null);
-  const upgrade = useUpgrade();
 
   const binder = useCallback(async () => {
     if (!course) return [];
@@ -744,64 +815,6 @@ function AddFrom({
                 "No flashcard blocks in the notes yet. Add one in Cursive with /flashcards.",
               )
             : t("This course has no notes in Cursive yet. Start them from Waypoint.")
-        }
-        onKeep={onKeep}
-        onClose={onClose}
-      />
-    );
-
-  if (adding === "draft")
-    return (
-      <FoundCards
-        title={t("Draft cards from my notes")}
-        intro={t(
-          "Primer writes cards on a topic from your lecture notes and readings. You check every card before it's kept.",
-        )}
-        load={drafting}
-        empty={t("No cards could be drafted on this topic.")}
-        before={
-          course && (
-            <div className="mt-3 flex items-center gap-2">
-              <Select
-                className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-[13px]"
-                aria-label={t("Topic")}
-                value={topic}
-                options={course.topics.map((one) => ({
-                  value: one.title,
-                  label: one.title,
-                }))}
-                onChange={(value) => {
-                  setTopic(value);
-                  setDrafting(null);
-                }}
-              />
-              <button
-                type="button"
-                className={cn(BUTTON, "flex items-center gap-1.5")}
-                disabled={!topic}
-                onClick={() => {
-                  const chosen = course.topics.find((one) => one.title === topic);
-                  if (!chosen) return;
-                  setDrafting(() => async () => {
-                    try {
-                      return await draftCards(server, course, chosen);
-                    } catch (error) {
-                      if (
-                        error instanceof Error &&
-                        "code" in error &&
-                        error.code === "plus_needed"
-                      )
-                        upgrade?.(draftOffer());
-                      throw new Error(quizProblem(error), { cause: error });
-                    }
-                  });
-                }}
-              >
-                <Sparkles className="size-3.5" aria-hidden />
-                {t("Draft cards")}
-              </button>
-            </div>
-          )
         }
         onKeep={onKeep}
         onClose={onClose}

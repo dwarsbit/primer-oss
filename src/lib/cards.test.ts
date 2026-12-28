@@ -4,7 +4,7 @@ import { PRIMER_SCHEDULER, type PrimerCard } from "@scholarkit/contracts";
 import {
   afterReview,
   deckFor,
-  isDue,
+  isDueToday,
   nextLabel,
   previews,
   reviewMinutes,
@@ -94,7 +94,15 @@ describe("cards", () => {
     expect(nextLabel(card({ state: "review", due: "2027-03-19T09:00:00Z" }), NOW)).toBe(
       "in 3 days",
     );
-    expect(isDue(card({ suspended: true }), NOW)).toBe(false);
+  });
+
+  it("count as due today when they say Today", () => {
+    const later = card({ state: "learning", due: "2027-03-16T10:00:00Z" });
+    expect(nextLabel(later, NOW)).toBe("Today");
+    expect(isDueToday(later, NOW)).toBe(true);
+    expect(isDueToday({ ...later, due: "2027-03-19T09:00:00Z" }, NOW)).toBe(false);
+    expect(isDueToday({ ...later, suspended: true }, NOW)).toBe(false);
+    expect(isDueToday(card(), NOW)).toBe(false);
   });
 
   it("find a course's deck and time a review", () => {

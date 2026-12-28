@@ -314,6 +314,7 @@ function Exercise({
         question={question}
         draft={draft}
         onChange={setDraft}
+        onEnter={() => void check()}
         disabled={busy || result !== null}
         result={result ?? undefined}
       />

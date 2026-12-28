@@ -44,6 +44,7 @@ export function ReadingWork({
   question,
   draft,
   onChange,
+  onEnter,
   disabled = false,
 }: WorkProps<"reading">) {
   const { drawn, ask, names } = question;
@@ -73,6 +74,9 @@ export function ReadingWork({
             value={draft.text}
             disabled={disabled}
             onChange={(event) => onChange({ ...draft, text: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) onEnter?.();
+            }}
           />
           <p
             id={hint}

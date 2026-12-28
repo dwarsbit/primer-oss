@@ -190,7 +190,11 @@ export function Place({
           }
           onClick={() => picked !== null && drop(picked, at)}
         >
-          {picked === null ? t("Drop here") : t("Put it here")}
+          {disabled
+            ? t("Left empty")
+            : picked === null
+              ? t("Drop here")
+              : t("Put it here")}
         </button>
       ) : (
         <span className="sk-quiz-place-card">

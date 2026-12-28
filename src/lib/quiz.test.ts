@@ -160,6 +160,13 @@ describe("the quick check", () => {
         regression,
       ),
     ).toBe("Binder · no text yet: run Recognize the text in Binder");
+    expect(
+      sourceLine(
+        field,
+        { state: "no_text", title: "Field", reason: "no file" },
+        regression,
+      ),
+    ).toBe("Binder · no PDF or notes to read: add them in Binder");
   });
 
   it("says why the server wrote no quiz", () => {

@@ -194,6 +194,8 @@ export function quizCandidates(course: Course, topic: Topic): QuizCandidate[] {
 /** Why a reading has no text, for the person. */
 function noTextReason(reason: QuizNoText): string {
   switch (reason) {
+    case "no file":
+      return t("no PDF or notes to read: add them in Binder");
     case "no text":
       return t("no text yet: run Recognize the text in Binder");
     case "locked":

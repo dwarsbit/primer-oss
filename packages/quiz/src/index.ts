@@ -1,4 +1,4 @@
-export { answerOf, emptyDraft, type Draft } from "./answers";
+export { answerOf, draftOf, emptyDraft, isFilled, type Draft } from "./answers";
 export { parseNumber } from "./numbers";
 export {
   ASKED_KINDS,

@@ -94,9 +94,11 @@ export function strength(card: PrimerCard): number {
 /** A card forgotten three times or more. */
 export const oftenForgotten = (card: PrimerCard) => card.lapses >= 3;
 
-/** Whether a card is due now: never seen, or its time has come. Suspended ones never are. */
-export const isDue = (card: PrimerCard, now: Date) =>
-  !card.suspended && (card.state === "new" || new Date(card.due) <= now);
+/** Whether a card seen before comes up today: now, or at a time later today. */
+export const isDueToday = (card: PrimerCard, now: Date) =>
+  !card.suspended &&
+  card.state !== "new" &&
+  (new Date(card.due) <= now || sameDay(new Date(card.due), now));
 
 /**
  * The review queue after a card was answered: it comes back in this session when it is due

@@ -31,6 +31,7 @@ import { newId, quizWaiting, unfinished, type WorkChecks } from "@/lib/quiz-edit
 import { QuizSaver, type SaveState } from "@/lib/quiz-saver";
 import { server } from "@/lib/server";
 import { draftQuestionsOffer } from "@/lib/upgrade-offers";
+import { useDrafts } from "@/lib/draft-work";
 import { go, pathOf, type View } from "@/lib/views";
 import { useWorkChecks } from "@/lib/work-checks";
 import { Crumbs } from "./Crumbs";
@@ -129,6 +130,11 @@ function Quiz({
   const [shared, setShared] = useState(quiz.shared);
   const [behind, setBehind] = useState(quiz.changed);
   const [sharing, setSharing] = useState(false);
+  const drafting = useDrafts();
+  const written =
+    drafting.ready?.kind === "questions" && drafting.ready.quiz === quiz.id
+      ? drafting.ready.drafts
+      : null;
   const [adding, setAdding] = useState<"draft" | "import" | null>(null);
   const plan = useAccountPlan();
   const upgrade = useUpgrade();
@@ -341,14 +347,24 @@ function Quiz({
           onImport={() => setAdding("import")}
         />
       </div>
-      {adding === "draft" && (
+      {(adding === "draft" || written) && (
         <DraftQuestions
+          key={written ? "written" : "new"}
+          written={written}
+          onWrite={(write) => {
+            setAdding(null);
+            drafting.clear();
+            drafting.draftQuestions({ id: quiz.id, title }, write);
+          }}
           courses={courses}
           title={title}
           asked={askedIn(content)}
           room={room}
           onKeep={keep}
-          onClose={() => setAdding(null)}
+          onClose={() => {
+            setAdding(null);
+            drafting.clear();
+          }}
         />
       )}
       {adding === "import" && (

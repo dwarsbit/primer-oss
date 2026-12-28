@@ -37,12 +37,15 @@ export function AskedInput({
   question,
   draft,
   onChange,
+  onEnter,
   disabled,
   result,
 }: {
   question: AskedQuestion;
   draft: AskedDraft;
   onChange: (draft: AskedDraft) => void;
+  /** Enter in a field for a number. */
+  onEnter?: () => void;
   disabled?: boolean;
   /** After marking: shows the right answer where the answer was given. */
   result?: AskedResult | null;
@@ -54,6 +57,7 @@ export function AskedInput({
         question={question}
         draft={draft}
         onChange={onChange}
+        onEnter={onEnter}
         disabled={disabled}
         found={result?.found}
         marked={Boolean(result)}
@@ -96,6 +100,7 @@ export function AskedInput({
         text={draft.text}
         unit={question.unit}
         onChange={(text) => onChange({ kind: "number", text })}
+        onEnter={onEnter}
         disabled={disabled}
       />
     );

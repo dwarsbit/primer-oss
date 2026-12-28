@@ -6,7 +6,7 @@ import {
 } from "@scholarkit/contracts";
 import { parseNumber } from "./numbers";
 import type { Stroke } from "./sketch";
-import { emptyWork, workOf, type WorkedDraft } from "./worked/answers";
+import { emptyWork, workDraftOf, workOf, type WorkedDraft } from "./worked/answers";
 
 /** An answer as the student is giving it: the answer's shape, number as typed. */
 export type Draft =
@@ -73,4 +73,21 @@ export function answerOf(draft: Draft): QuizMasterAnswer | null {
     case "short":
       return draft.text.trim() ? { kind: "short", text: draft.text.trim() } : null;
   }
+}
+
+/** An answer given before, to show it as it was. A sketch is kept as its picture only. */
+export const draftOf = (answer: QuizMasterAnswer): Draft =>
+  isWorked(answer)
+    ? workDraftOf(answer)
+    : answer.kind === "number"
+      ? { kind: "number", text: String(answer.value) }
+      : answer.kind === "sketch"
+        ? { kind: "sketch", strokes: [], png: answer.png }
+        : answer;
+
+/** Whether nothing is left open: a match or a diagram's labels can be answered in part. */
+export function isFilled(draft: Draft): boolean {
+  if (draft.kind === "match") return draft.matched.every((one) => one !== null);
+  if (draft.kind === "label") return draft.placed.every((one) => one !== null);
+  return true;
 }

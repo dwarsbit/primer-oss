@@ -34,7 +34,9 @@ import { currentLanguage, t, tn } from "@scholarkit/i18n";
 import {
   AnswerInput,
   answerOf,
+  draftOf,
   emptyDraft,
+  isFilled,
   KINDS,
   Marks,
   promptOf,
@@ -348,7 +350,7 @@ export function QuizMaster({
           drafts={run.drafts}
           answered={run.plan.questions
             .map(({ id }) => id)
-            .filter((id) => answerIn(run, id))}
+            .filter((id) => answerIn(run, id) && isFilled(run.drafts[id]))}
           marking={run.marking}
           problem={run.problem}
           onDraft={(id, draft) =>
@@ -648,7 +650,9 @@ function PracticeQuestion({
         question={question}
         draft={draft}
         onChange={setDraft}
+        onEnter={() => void check()}
         disabled={busy || result !== null}
+        tried={!final && result?.verdict === "wrong"}
         result={
           (final || SHOWS_WHERE.has(question.kind)) && result ? result : undefined
         }
@@ -1041,6 +1045,29 @@ const VERDICT_ICON = {
   wrong: X,
 };
 
+/** What the student answered, with the right answer in it where its kind shows that. */
+function Given({ one }: { one: Asked & { answer: QuizMasterAnswer } }) {
+  const { question, answer } = one;
+  return (
+    <>
+      {!isWorked(answer) && (
+        <p className="mb-1.5 text-xs text-muted-foreground">{t("Your answer")}</p>
+      )}
+      {answer.kind === "sketch" ? (
+        <img className="sk-quiz-picture" src={answer.png} alt={t("Your sketch")} />
+      ) : (
+        <AnswerInput
+          question={question}
+          draft={draftOf(answer)}
+          onChange={() => {}}
+          disabled
+          result={one.result ?? undefined}
+        />
+      )}
+    </>
+  );
+}
+
 /** How it went: the score, each question with its mark, and the checks it saves. */
 function Result({
   server,
@@ -1155,15 +1182,7 @@ function Result({
                     </p>
                   )}
                   <QuestionPrompt question={one.question} />
-                  {one.answer && isWorked(one.answer) && (
-                    <AnswerInput
-                      question={one.question}
-                      draft={workDraftOf(one.answer)}
-                      onChange={() => {}}
-                      disabled
-                      result={one.result ?? undefined}
-                    />
-                  )}
+                  {one.answer && <Given one={{ ...one, answer: one.answer }} />}
                   {one.result ? (
                     <>
                       <Marks

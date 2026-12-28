@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { answerOf, emptyDraft } from "./answers";
 import { askedAnswerOf } from "./asked-answers";
-import { parseNumber } from "./numbers";
+import { asThousands, parseNumber } from "./numbers";
 import { curvePath, curvesOf, rightSide, tickLabel, ticks } from "./plot";
 import { empty, place } from "./questions/Placer";
 import { hitStroke, penPath, type Stroke } from "./sketch";
@@ -26,6 +26,9 @@ describe("answers", () => {
     expect(parseNumber("−3")).toBe(-3);
     expect(parseNumber("1,234,567.5")).toBe(1234567.5);
     expect(parseNumber("1.234.567,5")).toBe(1234567.5);
+    expect(parseNumber("1,234.5")).toBe(1234.5);
+    expect(parseNumber("109,625")).toBe(109.625);
+    expect(parseNumber("0,625")).toBe(0.625);
     expect(parseNumber("12 500")).toBe(12500);
     expect(parseNumber("1.5e6")).toBe(1.5e6);
     expect(parseNumber("1.5 × 10^6")).toBe(1.5e6);
@@ -33,6 +36,13 @@ describe("answers", () => {
     expect(parseNumber("")).toBeNull();
     expect(parseNumber("about 9")).toBeNull();
     expect(parseNumber("9.8.1")).toBeNull();
+  });
+
+  it("tells when a number could also be in thousands", () => {
+    expect(asThousands("12,500")).toBe("12500");
+    expect(asThousands("-12.500")).toBe("-12500");
+    expect(asThousands("0,625")).toBeNull();
+    expect(asThousands("9,81")).toBeNull();
   });
 
   it("sends an answer only once there is one", () => {

@@ -454,6 +454,9 @@ function Asked({
         question={question}
         draft={work.draft}
         onChange={onDraft}
+        onEnter={() => {
+          if (check && !answered && !busy) onCheck();
+        }}
         disabled={answered || busy}
         result={work.result}
       />
