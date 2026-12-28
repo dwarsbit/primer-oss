@@ -57,6 +57,7 @@ const ChartFields = lazy(() => import("./ChartFields"));
 const TestFields = lazy(() => import("./TestFields"));
 const SolutionFields = lazy(() => import("./SolutionFields"));
 const DiagramFields = lazy(() => import("./DiagramFields"));
+const MoleculeFields = lazy(() => import("./MoleculeFields"));
 
 type Worked = Extract<TeacherQuestion, { kind: WorkedKind }>;
 type Of<Kind extends WorkedKind> = Extract<Worked, { kind: Kind }>;
@@ -75,12 +76,16 @@ export default function WorkedFields(props: WorkedFieldsProps) {
   return (
     <div className="grid gap-3">
       <Own {...props} />
-      {props.question.kind !== "solution" && props.question.kind !== "diagram" && (
-        <Versions {...props} />
-      )}
+      {/* Words can change from one student to the next, a drawing can't. */}
+      {props.question.kind !== "solution" &&
+        props.question.kind !== "diagram" &&
+        !isDrawn(props.question) && <Versions {...props} />}
     </div>
   );
 }
+
+const isDrawn = ({ kind }: Worked) =>
+  kind === "molecule" || kind === "stereo" || kind === "mechanism";
 
 function Own({ question, ...rest }: WorkedFieldsProps): ReactNode {
   switch (question.kind) {
@@ -126,6 +131,20 @@ function Own({ question, ...rest }: WorkedFieldsProps): ReactNode {
       return (
         <Suspense fallback={null}>
           <DiagramFields question={question} {...rest} />
+        </Suspense>
+      );
+    case "molecule":
+    case "stereo":
+    case "mechanism":
+      return (
+        <Suspense fallback={null}>
+          <MoleculeFields question={question} onChange={rest.onChange}>
+            <Checked question={question} check={rest.check}>
+              {(own) =>
+                question.kind === "stereo" && <Answer question={question} own={own} />
+              }
+            </Checked>
+          </MoleculeFields>
         </Suspense>
       );
   }

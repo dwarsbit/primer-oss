@@ -32,6 +32,8 @@
     "@scholarkit/logic": "workspace:*",
     "@scholarkit/logic-editor": "workspace:*",
     "@scholarkit/menu": "workspace:*",
+    "@scholarkit/molecule": "workspace:*",
+    "@scholarkit/molecule-editor": "workspace:*",
     "katex": "^0.19.1",
     "lucide-react": "^1.91.0",
     "mathlive": "catalog:",

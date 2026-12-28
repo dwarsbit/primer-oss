@@ -582,6 +582,60 @@
 .sk-quiz-data :is(th, td)[data-type="number"] {
   font-variant-numeric: tabular-nums;
 }
+/* A molecule */
+.sk-quiz-molecule {
+  position: relative;
+  display: flex;
+  height: clamp(380px, 56vh, 560px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.sk-quiz-molecule[data-wide] {
+  height: clamp(280px, 40vh, 400px);
+}
+/* There is no search field here for these buttons to stay under. */
+.sk-quiz-molecule .mol-view {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  flex-direction: row;
+  padding: 3px;
+}
+/* Two tools, one under the other. */
+.sk-quiz-molecule[data-wide] .mol-tools > div:not(.mol-float) {
+  grid-template-columns: auto;
+}
+.sk-quiz-work .sk-quiz-molecule-start {
+  margin-top: 10px;
+}
+.sk-quiz-molecule-shown {
+  margin: 0 0 14px;
+}
+.sk-quiz-molecule-shown > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.sk-quiz-molecule-pick > .sk-quiz-molecule-shown {
+  margin: 0;
+}
+.sk-quiz-answer :is(.sk-quiz-molecule-shown, .mol-atoms) {
+  margin: 6px 0;
+}
+.sk-quiz-molecule-pick {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+.mol-atoms > button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .sk-quiz-marks .sk-quiz-points {
   display: grid;
   gap: 6px;

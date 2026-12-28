@@ -60,6 +60,9 @@ const ICONS: Record<DrillKind, LucideIcon> = {
   reading: KINDS.reading.icon,
   charting: KINDS.chart.icon,
   testing: KINDS.test.icon,
+  products: KINDS.molecule.icon,
+  stereocenters: KINDS.stereo.icon,
+  mechanisms: KINDS.mechanism.icon,
 };
 
 /** Drills: pick what to practice, and go on for as long as you want. On every plan. */

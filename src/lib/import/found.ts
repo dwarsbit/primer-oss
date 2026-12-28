@@ -162,6 +162,9 @@ export function rightAnswer(question: TeacherQuestion): string {
     case "reading":
     case "chart":
     case "test":
+    case "molecule":
+    case "stereo":
+    case "mechanism":
       return "";
   }
 }

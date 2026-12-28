@@ -4,7 +4,7 @@ import { ServerError } from "@scholarkit/editor/lib/account";
 import { nextLevel } from "./quiz-master";
 
 /**
- * Drills: math, truth tables, proofs, automata, charts and tests made by code, as many as someone
+ * Drills: math, truth tables, proofs, automata, charts, tests and molecules made by code, as many as someone
  * wants. They cost no credits, and are on every plan (POST /api/primer/drills and /drills/answer).
  */
 
@@ -76,6 +76,18 @@ export const DRILL_WORDS: Record<DrillKind, { title: string; text: string }> = {
     title: msg("Choose a test"),
     text: msg("Find the statistical test that answers a question about a table."),
   },
+  products: {
+    title: msg("Draw the product"),
+    text: msg("Work out what a reaction gives, and draw it."),
+  },
+  stereocenters: {
+    title: msg("Stereocenters"),
+    text: msg("Find them in a molecule, and say which are R and S."),
+  },
+  mechanisms: {
+    title: msg("Curved arrows"),
+    text: msg("Show where the electrons go in a step of a reaction."),
+  },
 };
 
 /** The drills as the page lists them. */
@@ -90,6 +102,7 @@ export const DRILL_GROUPS: ReadonlyArray<{ title: string; drills: DrillKind[] }>
     drills: ["words", "automata", "expressions", "deterministic"],
   },
   { title: msg("Charts and tests"), drills: ["reading", "charting", "testing"] },
+  { title: msg("Molecules"), drills: ["products", "stereocenters", "mechanisms"] },
 ];
 
 export const isDrill = (text: string | null): text is DrillKind =>

@@ -5,7 +5,7 @@ import {
   type WorkedFound,
   type WorkedKey,
 } from "@scholarkit/contracts";
-import { t } from "@scholarkit/i18n";
+import { t, tn } from "@scholarkit/i18n";
 import { lazy, Suspense, type ReactNode } from "react";
 import { withOr } from "../questions/MathField";
 import { Tex } from "../Tex";
@@ -44,6 +44,22 @@ const ChartShown = lazy(() => charts().then((all) => ({ default: all.ChartShown 
 const testing = () => import("./testing");
 const TestWork = lazy(() => testing().then((all) => ({ default: all.TestWork })));
 const TestShown = lazy(() => testing().then((all) => ({ default: all.TestShown })));
+
+// Molecule's canvas and engine.
+const molecules = () => import("./molecules");
+const MoleculeWork = lazy(() =>
+  molecules().then((all) => ({ default: all.MoleculeWork })),
+);
+const StereoWork = lazy(() => molecules().then((all) => ({ default: all.StereoWork })));
+const MechanismWork = lazy(() =>
+  molecules().then((all) => ({ default: all.MechanismWork })),
+);
+const MoleculePicture = lazy(() =>
+  molecules().then((all) => ({ default: all.MoleculePicture })),
+);
+const CentersShown = lazy(() =>
+  molecules().then((all) => ({ default: all.CentersShown })),
+);
 
 const Loading = ({ children }: { children: ReactNode }) => (
   <Suspense
@@ -124,11 +140,27 @@ export function Given({ question }: { question: AskedWork }) {
           ))}
         </dl>
       );
-    // The chart or the table stands where the work is done.
+    case "molecule":
+      return question.given.atoms.length ? (
+        <Loading>
+          <MoleculePicture
+            drawing={question.given}
+            look={{ stereo: question.sides }}
+            label={
+              question.given.arrows.length
+                ? t("The reaction in the question")
+                : t("The molecule in the question")
+            }
+          />
+        </Loading>
+      ) : null;
+    // The chart, the table or the molecule stands where the work is done.
     case "reading":
     case "chart":
     case "test":
     case "solution":
+    case "stereo":
+    case "mechanism":
       return null;
     // The boxes to pick from, where the work puts them.
     case "diagram":
@@ -231,6 +263,12 @@ function inputOf(
     return <SolutionWork question={question} draft={draft} {...rest} />;
   if (question.kind === "diagram" && draft.kind === "diagram")
     return <DiagramWork question={question} draft={draft} {...rest} />;
+  if (question.kind === "molecule" && draft.kind === "molecule")
+    return <MoleculeWork question={question} draft={draft} {...rest} />;
+  if (question.kind === "stereo" && draft.kind === "stereo")
+    return <StereoWork question={question} draft={draft} {...rest} />;
+  if (question.kind === "mechanism" && draft.kind === "mechanism")
+    return <MechanismWork question={question} draft={draft} {...rest} />;
   return null;
 }
 
@@ -369,6 +407,47 @@ export function WorkedAnswerShown({
         <div className="sk-quiz-answer">
           {t("The right diagram:")}
           <DiagramShown question={asked} draft={answer} />
+        </div>
+      );
+    case "molecule":
+      return (
+        <div className="sk-quiz-answer">
+          {t("The right molecule:")}
+          <Loading>
+            <MoleculePicture
+              drawing={answer.drawing}
+              look={{ stereo: asked.kind === "molecule" && asked.sides }}
+              label={t("The right molecule")}
+            />
+          </Loading>
+        </div>
+      );
+    case "stereo":
+      if (asked.kind !== "stereo") return null;
+      return (
+        <div className="sk-quiz-answer">
+          {tn(
+            answer.centers.length,
+            "It has {count} stereocenter:",
+            "It has {count} stereocenters:",
+          )}
+          <Loading>
+            <CentersShown drawing={asked.drawing} centers={answer.centers} />
+          </Loading>
+        </div>
+      );
+    case "mechanism":
+      if (asked.kind !== "mechanism") return null;
+      return (
+        <div className="sk-quiz-answer">
+          {t("Arrows that work:")}
+          <Loading>
+            <MoleculePicture
+              drawing={{ ...asked.drawing, curves: answer.curves }}
+              look={{ pairs: true }}
+              label={t("The reaction with its curved arrows")}
+            />
+          </Loading>
         </div>
       );
   }

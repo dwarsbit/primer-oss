@@ -82,6 +82,21 @@ export function workPrompt(question: AskedWork): string {
       return question.words.length
         ? t("Draw an arrow for each effect, and choose what it does.")
         : t("Draw the arrows between the boxes.");
+    case "molecule":
+      return [
+        question.given.arrows.length
+          ? t("Draw the organic product of this reaction.")
+          : t("Draw the molecule that the question asks for."),
+        question.sides ? t("Show which way round it comes out.") : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+    case "stereo":
+      return question.letters
+        ? t("Say of every stereocenter whether it is R or S.")
+        : t("Click every stereocenter in this molecule.");
+    case "mechanism":
+      return t("Draw the curved arrows of this step.");
   }
 }
 
@@ -383,6 +398,152 @@ function testPointWords({ what, right, given }: TestPoint): string {
         : t("The question asks for a test that uses the order of the values.");
   }
 }
+
+type Difference = Extract<Found, { is: "molecule" }>["points"][number];
+
+/** What a drawn molecule shows about one thing it has to have. Elements go by their symbol. */
+function differenceWords({ what, right, el, near, given, needs }: Difference): string {
+  const count = Number(given);
+  switch (what) {
+    case "room":
+      return tn(
+        count,
+        "One {el} has {count} bond. It can have {most}.",
+        "One {el} has {count} bonds. It can have {most}.",
+        { el, most: needs },
+      );
+    case "atoms":
+      if (right) return t("It has the right atoms.");
+      return given && needs
+        ? t("It has {more} too many, and {fewer} too few.", {
+            more: given,
+            fewer: needs,
+          })
+        : given
+          ? t("It has {more} too many.", { more: given })
+          : t("It has {fewer} too few.", { fewer: needs });
+    case "hydrogens":
+      return given
+        ? tn(
+            count,
+            "It has {count} hydrogen too many. Look again at the bonds and the charges.",
+            "It has {count} hydrogens too many. Look again at the bonds and the charges.",
+          )
+        : tn(
+            Number(needs),
+            "It has {count} hydrogen too few. Look again at the bonds and the charges.",
+            "It has {count} hydrogens too few. Look again at the bonds and the charges.",
+          );
+    case "charge":
+      return t("Its charge is {given}. It should be {needs}.", {
+        given: signed(given),
+        needs: signed(needs),
+      });
+    case "joined":
+      return right
+        ? t("The atoms are joined in the right way.")
+        : t("The atoms are right, but they are joined in another way.");
+    case "double":
+      return right
+        ? t("The double bond is {side}, as it should be.", { side: needs })
+        : given
+          ? t("The double bond is {given}. It should be the other way round.", {
+              given,
+            })
+          : t("Draw which side of the double bond each group is on.");
+    case "center": {
+      const beside = near ? t("The {el} beside {near}", { el, near }) : null;
+      if (right)
+        return beside
+          ? t("{atom} is {side}, as it should be.", { atom: beside, side: needs })
+          : t("One stereocenter is {side}, as it should be.", { side: needs });
+      if (!given)
+        return beside
+          ? t("{atom} has no wedge yet.", { atom: beside })
+          : t("One stereocenter has no wedge yet.");
+      return beside
+        ? t("{atom} is {given}. It should be the other way round.", {
+            atom: beside,
+            given,
+          })
+        : t("One stereocenter is {given}. It should be the other way round.", {
+            given,
+          });
+    }
+    case "wedges":
+      return t("The groups are on the wrong sides of the ring or the double bond.");
+    case "extra":
+      return tn(
+        count,
+        "There is {count} molecule too many.",
+        "There are {count} molecules too many.",
+      );
+    case "missing":
+      return tn(
+        count,
+        "{count} molecule is still missing.",
+        "{count} molecules are still missing.",
+      );
+  }
+}
+const signed = (charge: string) => {
+  const own = Number(charge);
+  return own > 0 ? `+${own}` : own < 0 ? `−${-own}` : "0";
+};
+
+type Move = Extract<Found, { is: "arrows" }>["moves"][number];
+/** What one curved arrow does. */
+const moveWords = ({ what, a, b, to, more }: Move): string =>
+  what === "forms"
+    ? more
+      ? t("One arrow makes the bond between {a} and {b} a double or triple one.", {
+          a,
+          b,
+        })
+      : t("One arrow makes a new bond between {a} and {b}.", { a, b })
+    : more
+      ? t("One arrow opens a bond between {a} and {b}, and {to} gets the electrons.", {
+          a,
+          b,
+          to,
+        })
+      : t(
+          "One arrow breaks the bond between {a} and {b}, and {to} gets the electrons.",
+          {
+            a,
+            b,
+            to,
+          },
+        );
+
+type Trouble = Extract<Found, { is: "arrows" }>["problems"][number];
+const troubleWords = ({ what, el, has, most }: Trouble): string =>
+  what === "no-pair"
+    ? t("An arrow starts at {el}, which has no lone pair to give.", { el })
+    : what === "nowhere"
+      ? t("An arrow has to go to another atom, or to a bond beside it.")
+      : tn(
+          has,
+          "The arrows leave {el} with {count} bond. It can have {most}.",
+          "The arrows leave {el} with {count} bonds. It can have {most}.",
+          { el, most },
+        );
+
+/** Points with a check or a cross in front. */
+const Points = ({ all }: { all: ReadonlyArray<{ right: boolean; words: string }> }) => (
+  <ul className="sk-quiz-points">
+    {all.map(({ right, words }, n) => (
+      <li key={n} data-right={right || undefined}>
+        {right ? (
+          <Check role="img" aria-label={t("Right")} />
+        ) : (
+          <X role="img" aria-label={t("Not right")} />
+        )}
+        {words}
+      </li>
+    ))}
+  </ul>
+);
 
 /** What a truth table can show, as a student picks it. */
 export const saysWords = (says: TableSays): string =>
@@ -704,18 +865,82 @@ export function Evidence({ question, found }: { question: AskedWork; found: Foun
               })}
             </p>
           )}
-          <ul className="sk-quiz-points">
-            {said.map((point) => (
-              <li key={point.what} data-right={point.right || undefined}>
-                {point.right ? (
-                  <Check role="img" aria-label={t("Right")} />
-                ) : (
-                  <X role="img" aria-label={t("Not right")} />
-                )}
-                {point.words}
-              </li>
-            ))}
-          </ul>
+          <Points all={said} />
+        </>
+      );
+    }
+    case "molecule":
+      return (
+        <Points
+          all={found.points.map((point) => ({
+            right: point.right,
+            words: differenceWords(point),
+          }))}
+        />
+      );
+    case "centers": {
+      const { right, wrong, turned, missing } = found;
+      return (
+        <>
+          {right.length > 0 && wrong.length + turned.length + missing > 0 && (
+            <p>{tn(right.length, "{count} is right.", "{count} are right.")}</p>
+          )}
+          {missing > 0 && (
+            <p>
+              {tn(
+                missing,
+                "{count} is missing. Look for another carbon with four different groups.",
+                "{count} are missing. Look for carbons with four different groups.",
+              )}
+            </p>
+          )}
+          {wrong.length > 0 && (
+            <p>
+              {tn(
+                wrong.length,
+                "{count} isn’t a stereocenter. It has two groups that are the same, or a double bond.",
+                "{count} aren’t stereocenters. They have two groups that are the same, or a double bond.",
+              )}
+            </p>
+          )}
+          {turned.length > 0 && (
+            <p>
+              {tn(
+                turned.length,
+                "{count} has the other letter. Look from the side away from the smallest group.",
+                "{count} have the other letter. Look from the side away from the smallest group.",
+              )}
+            </p>
+          )}
+        </>
+      );
+    }
+    case "arrows": {
+      const { moves, missing, problems, gives } = found;
+      return (
+        <>
+          <Points
+            all={[
+              ...moves.map((move) => ({ right: move.right, words: moveWords(move) })),
+              ...problems.map((one) => ({ right: false, words: troubleWords(one) })),
+            ]}
+          />
+          {missing > 0 && !problems.some(({ what }) => what === "nowhere") && (
+            <p>
+              {tn(
+                missing,
+                "{count} move of electrons is still missing.",
+                "{count} moves of electrons are still missing.",
+              )}
+            </p>
+          )}
+          {gives.length > 0 && (
+            <p>
+              {t("Your arrows give {formulas}, and that isn’t what is drawn.", {
+                formulas: formatList(gives),
+              })}
+            </p>
+          )}
         </>
       );
     }

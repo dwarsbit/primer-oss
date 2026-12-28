@@ -6,6 +6,7 @@
 import {
   chartLook,
   testLook,
+  drawnMolecule,
   quizProblems,
   type QuestionCheckResponse,
   type QuizProblem,
@@ -28,6 +29,7 @@ export const newId = () =>
 
 /** The answer to a question about words, before it is written. */
 const NO_CHART = { columns: [], look: chartLook.parse({}) };
+const NOTHING_DRAWN = drawnMolecule.parse({});
 const EMPTY_WORDS = {
   language: { as: "expression" as const, text: "" },
   shown: "no" as const,
@@ -113,6 +115,19 @@ export function newQuestion(kind: TeacherQuestionKind): TeacherQuestion {
         wordsCount: true,
         wayCounts: true,
       };
+    case "molecule":
+      return {
+        ...worked,
+        kind,
+        given: NOTHING_DRAWN,
+        drawing: NOTHING_DRAWN,
+        sides: true,
+        told: false,
+      };
+    case "stereo":
+      return { ...worked, kind, drawing: NOTHING_DRAWN, letters: false };
+    case "mechanism":
+      return { ...worked, kind, drawing: NOTHING_DRAWN };
   }
 }
 
@@ -363,5 +378,17 @@ export function problemText(
       return t("Choose what students read");
     case "too_close":
       return t("Two groups are too close to tell apart");
+    case "too_many_bonds":
+      return t("An atom has more bonds than it can have");
+    case "no_centers":
+      return t("This molecule has no stereocenters");
+    case "no_wedge":
+      return t("A stereocenter has no wedge yet, so it isn’t R or S");
+    case "no_reaction":
+      return t("No reaction arrow with something before and after it yet");
+    case "no_arrows":
+      return t("No curved arrows yet");
+    case "arrows_differ":
+      return t("Your curved arrows don’t give what is drawn after the arrow");
   }
 }

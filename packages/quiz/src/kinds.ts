@@ -3,9 +3,11 @@ import { msg, t } from "@scholarkit/i18n";
 import {
   ChartCandlestick,
   ChartColumn,
+  CircleDot,
   FunctionSquare,
   GitFork,
   Hash,
+  Hexagon,
   ListChecks,
   ListOrdered,
   Radical,
@@ -17,6 +19,7 @@ import {
   SearchX,
   Shuffle,
   Sigma,
+  Spline,
   Table2,
   TextCursorInput,
   Workflow,
@@ -44,6 +47,9 @@ export const KINDS: Record<QuizKind, { label: string; icon: LucideIcon }> = {
   test: { label: msg("Choose a test"), icon: Scale },
   solution: { label: msg("Worked solution"), icon: Radical },
   diagram: { label: msg("Diagram to draw"), icon: Network },
+  molecule: { label: msg("Draw a molecule"), icon: Hexagon },
+  stereo: { label: msg("Stereocenters"), icon: CircleDot },
+  mechanism: { label: msg("Curved arrows"), icon: Spline },
 };
 
 /** The order the kinds are offered in. */
@@ -67,6 +73,9 @@ export const KIND_ORDER: QuizKind[] = [
   "reading",
   "chart",
   "test",
+  "molecule",
+  "stereo",
+  "mechanism",
 ];
 
 /** What a question is called where it is asked: an expression to write has a name of its own. */

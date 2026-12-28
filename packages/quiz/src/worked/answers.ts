@@ -1,5 +1,6 @@
 import {
   chartLook,
+  drawnMolecule,
   isWorked,
   testLook,
   WORKED_MOST,
@@ -86,6 +87,12 @@ export function emptyWork(question: AskedWork): WorkedDraft {
         ),
         arrows: [],
       };
+    case "molecule":
+      return { kind: "molecule", drawing: drawnMolecule.parse({}) };
+    case "stereo":
+      return { kind: "stereo", centers: [] };
+    case "mechanism":
+      return { kind: "mechanism", curves: [] };
   }
 }
 
@@ -156,6 +163,12 @@ export function workOf(draft: WorkedDraft): WorkedAnswer | null {
     }
     case "diagram":
       return draft.arrows.length ? draft : null;
+    case "molecule":
+      return draft.drawing.atoms.length ? draft : null;
+    case "stereo":
+      return draft.centers.length ? draft : null;
+    case "mechanism":
+      return draft.curves.length ? draft : null;
   }
 }
 
@@ -169,7 +182,10 @@ export const isLarge = ({ kind }: { kind: string }): boolean =>
   kind === "chart" ||
   kind === "test" ||
   kind === "solution" ||
-  kind === "diagram";
+  kind === "diagram" ||
+  kind === "molecule" ||
+  kind === "stereo" ||
+  kind === "mechanism";
 
 /**
  * Whether a card can hold a question and its answer: words to remember, rather than a drawing or

@@ -34,6 +34,9 @@ export const ASKED_KINDS: Record<
   test: KINDS.test,
   solution: KINDS.solution,
   diagram: KINDS.diagram,
+  molecule: KINDS.molecule,
+  stereo: KINDS.stereo,
+  mechanism: KINDS.mechanism,
   exercise: { label: msg("Exercise"), icon: NotebookPen },
 };
 

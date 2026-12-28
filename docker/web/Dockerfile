@@ -26,6 +26,8 @@ COPY packages/logic-editor/package.json packages/logic-editor/
 COPY packages/plots/package.json packages/plots/
 COPY packages/chart/package.json packages/chart/
 COPY packages/chart-editor/package.json packages/chart-editor/
+COPY packages/molecule/package.json packages/molecule/
+COPY packages/molecule-editor/package.json packages/molecule-editor/
 COPY packages/argdown/package.json packages/argdown/
 COPY packages/passages/package.json packages/passages/
 COPY packages/i18n/package.json packages/i18n/
@@ -55,6 +57,8 @@ COPY packages/logic-editor packages/logic-editor
 COPY packages/plots packages/plots
 COPY packages/chart packages/chart
 COPY packages/chart-editor packages/chart-editor
+COPY packages/molecule packages/molecule
+COPY packages/molecule-editor packages/molecule-editor
 COPY packages/argdown packages/argdown
 COPY packages/passages packages/passages
 COPY packages/i18n packages/i18n

@@ -139,6 +139,9 @@ export function answerText(
     case "chart":
     case "test":
     case "diagram":
+    case "molecule":
+    case "stereo":
+    case "mechanism":
       return null;
   }
 }
