@@ -13,6 +13,7 @@ import {
   Network,
   PenLine,
   Regex,
+  Scale,
   SearchX,
   Shuffle,
   Sigma,
@@ -40,6 +41,7 @@ export const KINDS: Record<QuizKind, { label: string; icon: LucideIcon }> = {
   symbols: { label: msg("Sentence in symbols"), icon: FunctionSquare },
   reading: { label: msg("Read a chart"), icon: ChartCandlestick },
   chart: { label: msg("Make a chart"), icon: ChartColumn },
+  test: { label: msg("Choose a test"), icon: Scale },
   solution: { label: msg("Worked solution"), icon: Radical },
   diagram: { label: msg("Diagram to draw"), icon: Network },
 };
@@ -64,6 +66,7 @@ export const KIND_ORDER: QuizKind[] = [
   "symbols",
   "reading",
   "chart",
+  "test",
 ];
 
 /** What a question is called where it is asked: an expression to write has a name of its own. */

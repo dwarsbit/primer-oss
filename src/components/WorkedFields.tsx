@@ -54,6 +54,7 @@ import { Checked, Pick, Toggle } from "./WorkedPick";
 // with the first one that opens, as the engines and editors come with it.
 
 const ChartFields = lazy(() => import("./ChartFields"));
+const TestFields = lazy(() => import("./TestFields"));
 const SolutionFields = lazy(() => import("./SolutionFields"));
 const DiagramFields = lazy(() => import("./DiagramFields"));
 
@@ -103,6 +104,16 @@ function Own({ question, ...rest }: WorkedFieldsProps): ReactNode {
               }
             </Checked>
           </ChartFields>
+        </Suspense>
+      );
+    case "test":
+      return (
+        <Suspense fallback={null}>
+          <TestFields question={question} onChange={rest.onChange}>
+            <Checked question={question} check={rest.check}>
+              {(own) => <Answer question={question} own={own} />}
+            </Checked>
+          </TestFields>
         </Suspense>
       );
     case "solution":

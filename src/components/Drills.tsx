@@ -59,6 +59,7 @@ const ICONS: Record<DrillKind, LucideIcon> = {
   words: KINDS.language.icon,
   reading: KINDS.reading.icon,
   charting: KINDS.chart.icon,
+  testing: KINDS.test.icon,
 };
 
 /** Drills: pick what to practice, and go on for as long as you want. On every plan. */

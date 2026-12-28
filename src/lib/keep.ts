@@ -137,6 +137,7 @@ export function answerText(
     case "counterexample":
     case "reading":
     case "chart":
+    case "test":
     case "diagram":
       return null;
   }

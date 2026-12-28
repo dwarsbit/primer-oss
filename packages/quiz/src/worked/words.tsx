@@ -2,9 +2,12 @@ import type {
   AskedWork,
   Evidence as Found,
   ChartLook,
+  ChartTable,
   ReadingWhat,
   SmallWorld,
   TableSays,
+  TestLook,
+  TestSort,
   WorkedFound,
 } from "@scholarkit/contracts";
 import { formatList, formatNumber, t, tn } from "@scholarkit/i18n";
@@ -71,6 +74,8 @@ export function workPrompt(question: AskedWork): string {
       return readingPrompt(question);
     case "chart":
       return chartPrompt(question);
+    case "test":
+      return testPrompt(question);
     case "solution":
       return solutionPrompt(question);
     case "diagram":
@@ -195,6 +200,67 @@ function chartPrompt({ task }: Kind<"chart">): string {
   return parts.filter(Boolean).join(" ");
 }
 
+/** What to find out, for a drill. Whether the same ones were measured is in the table. */
+function testPrompt({ task }: Kind<"test">): string {
+  if (!task) return t("Set up the test that answers the question.");
+  const { sort, first, second, ranks } = task;
+  const asked = {
+    groups: t("Does {what} differ between the groups in {groups}?", {
+      what: first,
+      groups: second,
+    }),
+    moments: t("Did anything change between {first} and {second}?", { first, second }),
+    numbers: t("Do {first} and {second} go together?", { first, second }),
+    categories: t("Do {first} and {second} go together?", { first, second }),
+  }[sort];
+  return [
+    asked,
+    ranks
+      ? t("Set up a test that uses only the order of the values.")
+      : t("Set up the test that answers this."),
+  ].join(" ");
+}
+
+export const sortName = (sort: TestSort): string =>
+  ({
+    groups: t("Compare groups"),
+    moments: t("Compare moments"),
+    numbers: t("Relate numbers"),
+    categories: t("Relate categories"),
+  })[sort];
+
+/** A test that is right, in one sentence. */
+export function testWords(columns: ChartTable, look: TestLook): string {
+  const { sort, same, ranks } = look;
+  const [first = "", second = ""] = [look.first, look.second].map((at) =>
+    at === null ? "" : (columns[at]?.name ?? ""),
+  );
+  const one = {
+    groups: same
+      ? t(
+          "Compare {what} between the groups in {groups}, with the same ones in each.",
+          {
+            what: first,
+            groups: second,
+          },
+        )
+      : t(
+          "Compare {what} between the groups in {groups}, with different ones in each.",
+          {
+            what: first,
+            groups: second,
+          },
+        ),
+    moments: t("Compare {first} with {second}, as pairs of the same ones.", {
+      first,
+      second,
+    }),
+    numbers: t("Relate the numbers in {first} and {second}.", { first, second }),
+    categories: t("Relate the categories in {first} and {second}.", { first, second }),
+  }[sort];
+  return ranks ? `${one} ${t("Use the order of the values.")}` : one;
+}
+
 /** The number in a chart, and how far off still counts. */
 export const readWords = (value: number, tolerance: number): string =>
   t("It is {value}. Anything within {tolerance} counts.", {
@@ -269,6 +335,52 @@ function pointWords({ what, right, given }: Point): string {
       return right
         ? t("It has a line through the dots.")
         : t("There is no line through the dots yet.");
+  }
+}
+
+type TestPoint = Extract<Found, { is: "test" }>["points"][number];
+
+/** What a test shows about one thing that has to be right. */
+function testPointWords({ what, right, given }: TestPoint): string {
+  switch (what) {
+    case "sort":
+      if (right) return t("This is what the question asks.");
+      return {
+        groups: t(
+          "Comparing groups shows whether a number differs between groups. The question asks something else.",
+        ),
+        moments: t(
+          "Comparing moments shows whether the same ones changed. The question asks something else.",
+        ),
+        numbers: t(
+          "Relating numbers shows whether two numbers rise and fall together. The question asks something else.",
+        ),
+        categories: t(
+          "Relating categories shows whether two kinds of groups go together. The question asks something else.",
+        ),
+      }[given as TestSort];
+    case "columns":
+      return right
+        ? t("The right columns are in the right places.")
+        : t("Look again at which columns the question is about.");
+    case "same":
+      if (right)
+        return given === "same"
+          ? t(
+              "The same ones were measured each time, so their numbers belong together.",
+            )
+          : t("Each number is of someone or something else.");
+      return given === "same"
+        ? t(
+            "Each number is of someone or something else, so no two of them belong together.",
+          )
+        : t(
+            "The same ones were measured each time, so their numbers come in pairs. Look for a test that compares pairs.",
+          );
+    case "ranks":
+      return right
+        ? t("It uses the order of the values.")
+        : t("The question asks for a test that uses the order of the values.");
   }
 }
 
@@ -576,8 +688,13 @@ export function Evidence({ question, found }: { question: AskedWork; found: Foun
             : t("That is the number of {name}.", { name: found.name ?? "" })}
         </p>
       );
-    case "chart": {
+    case "chart":
+    case "test": {
       const right = found.points.filter((point) => point.right).length;
+      const said =
+        found.is === "chart"
+          ? found.points.map((point) => ({ ...point, words: pointWords(point) }))
+          : found.points.map((point) => ({ ...point, words: testPointWords(point) }));
       return (
         <>
           {right < found.points.length && (
@@ -588,14 +705,14 @@ export function Evidence({ question, found }: { question: AskedWork; found: Foun
             </p>
           )}
           <ul className="sk-quiz-points">
-            {found.points.map((point) => (
+            {said.map((point) => (
               <li key={point.what} data-right={point.right || undefined}>
                 {point.right ? (
                   <Check role="img" aria-label={t("Right")} />
                 ) : (
                   <X role="img" aria-label={t("Not right")} />
                 )}
-                {pointWords(point)}
+                {point.words}
               </li>
             ))}
           </ul>

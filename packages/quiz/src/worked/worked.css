@@ -525,6 +525,37 @@
 .sk-quiz-data[open] summary svg:first-child {
   transform: rotate(90deg);
 }
+.sk-quiz-data [data-used] {
+  background: var(--tint-soft, var(--accent));
+}
+.sk-quiz-data th[data-used] {
+  color: var(--tint, var(--primary));
+}
+.sk-quiz-result {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+.sk-quiz-result p {
+  margin: 0;
+}
+.sk-quiz-result[data-empty] {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.sk-quiz-result svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.sk-quiz-answer .sk-quiz-result {
+  margin-top: 6px;
+}
 .sk-quiz-data > div {
   max-height: 260px;
   margin-top: 8px;
@@ -548,7 +579,7 @@
   background: var(--muted);
   font-weight: 500;
 }
-.sk-quiz-data td[data-type="number"] {
+.sk-quiz-data :is(th, td)[data-type="number"] {
   font-variant-numeric: tabular-nums;
 }
 .sk-quiz-marks .sk-quiz-points {

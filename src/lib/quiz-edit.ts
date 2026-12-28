@@ -5,6 +5,7 @@
 
 import {
   chartLook,
+  testLook,
   quizProblems,
   type QuestionCheckResponse,
   type QuizProblem,
@@ -85,6 +86,8 @@ export function newQuestion(kind: TeacherQuestionKind): TeacherQuestion {
       return { ...worked, ...NO_CHART, kind, ask: "value", what: "value", of: "" };
     case "chart":
       return { ...worked, ...NO_CHART, kind, told: false };
+    case "test":
+      return { ...worked, kind, columns: [], look: testLook.parse({}), told: false };
     case "solution":
       return {
         ...worked,
@@ -354,6 +357,8 @@ export function problemText(
       return kind === "reading"
         ? t("No bars, boxes or line to read yet")
         : t("No chart yet");
+    case "no_test":
+      return t("This test has no answer yet. Check the columns and who was measured.");
     case "not_in_chart":
       return t("Choose what students read");
     case "too_close":

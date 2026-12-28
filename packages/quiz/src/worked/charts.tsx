@@ -21,6 +21,7 @@ import { t, tn } from "@scholarkit/i18n";
 import { ChevronRight, Table2 } from "lucide-react";
 import { useMemo } from "react";
 import type { ChartDraft } from "./answers";
+import { DataTable } from "./Data";
 import type { WorkProps } from "./Worked";
 
 type Field = "x" | "y" | "color";
@@ -239,28 +240,7 @@ export function ChartWork({
           {tn(rows, "Data: {count} row", "Data: {count} rows")}
         </summary>
         <div>
-          <table>
-            <thead>
-              <tr>
-                {columns.map(({ name }, at) => (
-                  <th key={at} scope="col">
-                    {name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from({ length: rows }, (_, row) => (
-                <tr key={row}>
-                  {columns.map(({ cells, type }, at) => (
-                    <td key={at} data-type={type}>
-                      {cells[row]}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable columns={columns} />
         </div>
       </details>
     </div>

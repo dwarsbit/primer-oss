@@ -161,6 +161,7 @@ export function rightAnswer(question: TeacherQuestion): string {
     case "counterexample":
     case "reading":
     case "chart":
+    case "test":
       return "";
   }
 }

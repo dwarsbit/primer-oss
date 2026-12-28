@@ -7,15 +7,14 @@ import {
   partName,
   partsIn,
   planOf,
-  rowCount,
-  smallOf,
   type Chart,
 } from "@scholarkit/chart";
 import { ChartDialog, chartWords, newChart, Picture } from "@scholarkit/chart-editor";
-import { WORKED_MOST, type TeacherQuestion } from "@scholarkit/contracts";
+import type { TeacherQuestion } from "@scholarkit/contracts";
 import { BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { t } from "@scholarkit/i18n";
+import { tableOf } from "@/lib/question-table";
 import { Pick } from "./WorkedPick";
 
 type Charted = Extract<TeacherQuestion, { kind: "reading" | "chart" }>;
@@ -23,10 +22,7 @@ type Charted = Extract<TeacherQuestion, { kind: "reading" | "chart" }>;
 /** The kinds a value can be read from. */
 const READ = new Set(["bars", "box", "line"]);
 
-/**
- * The table and the chart of a question, or an error that says what doesn't fit. Reading needs
- * only the columns that are in the chart.
- */
+/** The table and the chart of a question. Reading needs only the columns that are in the chart. */
 function questionOf(chart: Chart, kind: Charted["kind"]) {
   const { design } = chart;
   if (kind === "reading" && !READ.has(design.kind))
@@ -34,40 +30,11 @@ function questionOf(chart: Chart, kind: Charted["kind"]) {
       t("Choose bars, a box plot or a line. Students read one group from those."),
     );
   const used = [design.x, design.y, design.color];
-  const { columns, look } = smallOf(
+  return tableOf(
     kind === "reading"
       ? { ...chart, columns: chart.columns.filter(({ id }) => used.includes(id)) }
       : chart,
   );
-  if (columns.length > WORKED_MOST.tableColumns)
-    throw new Error(
-      t("A question holds {count} columns. Remove some of the table.", {
-        count: WORKED_MOST.tableColumns,
-      }),
-    );
-  if (rowCount(chart) > WORKED_MOST.tableRows)
-    throw new Error(
-      t("A question holds {count} rows. Remove some of the table.", {
-        count: WORKED_MOST.tableRows,
-      }),
-    );
-  const most = WORKED_MOST.cell;
-  if (
-    columns.some(({ name, cells }) => [name, ...cells].some((one) => one.length > most))
-  )
-    throw new Error(
-      t("A cell in a question holds {count} characters. Shorten the longest ones.", {
-        count: most,
-      }),
-    );
-  const names = chartWords();
-  return {
-    columns: columns.map((column, at) => ({
-      ...column,
-      name: column.name || names.column(at + 1),
-    })),
-    look,
-  };
 }
 
 /** What a teacher makes for a question about a chart: the chart itself, and what to read of it. */

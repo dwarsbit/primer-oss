@@ -14,7 +14,7 @@ import { DiagramShown, DiagramWork } from "./diagrams";
 import { ReadingWork } from "./reading";
 import { SideSlotPlace } from "./slot";
 import { SolutionLines, SolutionWork } from "./solutions";
-import { Argument, readWords, saysWords, worldWords } from "./words";
+import { Argument, readWords, saysWords, testWords, worldWords } from "./words";
 import { Formula, Word } from "./Signs";
 
 // The editors and engines of Automata and Logic load when a question first needs them.
@@ -40,6 +40,10 @@ const SymbolsWork = lazy(() => logic().then((all) => ({ default: all.SymbolsWork
 const charts = () => import("./charts");
 const ChartWork = lazy(() => charts().then((all) => ({ default: all.ChartWork })));
 const ChartShown = lazy(() => charts().then((all) => ({ default: all.ChartShown })));
+
+const testing = () => import("./testing");
+const TestWork = lazy(() => testing().then((all) => ({ default: all.TestWork })));
+const TestShown = lazy(() => testing().then((all) => ({ default: all.TestShown })));
 
 const Loading = ({ children }: { children: ReactNode }) => (
   <Suspense
@@ -123,6 +127,7 @@ export function Given({ question }: { question: AskedWork }) {
     // The chart or the table stands where the work is done.
     case "reading":
     case "chart":
+    case "test":
     case "solution":
       return null;
     // The boxes to pick from, where the work puts them.
@@ -183,6 +188,8 @@ export interface WorkProps<Kind extends AskedWork["kind"] = AskedWork["kind"]> {
   found?: WorkedFound | null;
   /** Whether the work was marked, right or wrong. */
   marked?: boolean;
+  /** Only the work, without a word on what comes after it: for who writes the question. */
+  bare?: boolean;
 }
 
 /** Where a student does the work a question asks for. */
@@ -218,6 +225,8 @@ function inputOf(
     return <ReadingWork question={question} draft={draft} {...rest} />;
   if (question.kind === "chart" && draft.kind === "chart")
     return <ChartWork question={question} draft={draft} {...rest} />;
+  if (question.kind === "test" && draft.kind === "test")
+    return <TestWork question={question} draft={draft} {...rest} />;
   if (question.kind === "solution" && draft.kind === "solution")
     return <SolutionWork question={question} draft={draft} {...rest} />;
   if (question.kind === "diagram" && draft.kind === "diagram")
@@ -326,6 +335,16 @@ export function WorkedAnswerShown({
           {t("One that works:")}
           <Loading>
             <ChartShown columns={asked.columns} look={answer.look} />
+          </Loading>
+        </div>
+      );
+    case "test":
+      if (asked.kind !== "test") return null;
+      return (
+        <div className="sk-quiz-answer">
+          {testWords(asked.columns, answer.look)}
+          <Loading>
+            <TestShown columns={asked.columns} look={answer.look} />
           </Loading>
         </div>
       );

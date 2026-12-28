@@ -1,11 +1,14 @@
 import {
   chartLook,
   isWorked,
+  testLook,
   WORKED_MOST,
   type AskedWork,
   type ChartKind,
   type ChartLook,
   type DrawnAutomaton,
+  type TestLook,
+  type TestSort,
   type WorkedAnswer,
 } from "@scholarkit/contracts";
 import { parseNumber } from "../numbers";
@@ -15,14 +18,23 @@ import { parseNumber } from "../numbers";
  * `unread`: the engine that tells loads with the field, so the field says so.
  */
 export type WorkedDraft =
-  | Exclude<WorkedAnswer, { kind: "language" | "symbols" | "reading" | "chart" }>
+  | Exclude<
+      WorkedAnswer,
+      { kind: "language" | "symbols" | "reading" | "chart" | "test" }
+    >
   | { kind: "language"; text: string; unread?: boolean }
   | { kind: "symbols"; text: string; unread?: boolean }
   | { kind: "reading"; text: string; name: string | null }
-  | { kind: "chart"; look: ChartDraft };
+  | { kind: "chart"; look: ChartDraft }
+  | { kind: "test"; look: TestDraft };
 
 /** A chart in the making: no kind is chosen for the student. */
 export type ChartDraft = Omit<ChartLook, "kind"> & { kind: ChartKind | null };
+/** A test in the making: what it finds out and who was measured are the student's to choose. */
+export type TestDraft = Omit<TestLook, "sort" | "same"> & {
+  sort: TestSort | null;
+  same: boolean | null;
+};
 export type DraftOf<Kind extends WorkedDraft["kind"]> = Extract<
   WorkedDraft,
   { kind: Kind }
@@ -62,6 +74,8 @@ export function emptyWork(question: AskedWork): WorkedDraft {
       return { kind: "reading", text: "", name: null };
     case "chart":
       return { kind: "chart", look: { ...chartLook.parse({}), kind: null } };
+    case "test":
+      return { kind: "test", look: { ...testLook.parse({}), sort: null, same: null } };
     case "solution":
       return { kind: "solution", lines: [""] };
     case "diagram":
@@ -121,6 +135,19 @@ export function workOf(draft: WorkedDraft): WorkedAnswer | null {
         ? null
         : { kind: "chart", look: { ...draft.look, kind } };
     }
+    case "test": {
+      const { sort, first, second, same } = draft.look;
+      const people = sort === "groups" || sort === "moments";
+      return sort === null ||
+        first === null ||
+        second === null ||
+        (people && same === null)
+        ? null
+        : {
+            kind: "test",
+            look: { ...draft.look, sort, same: people && same === true },
+          };
+    }
     case "solution": {
       const written = draft.lines.findLastIndex((line) => line.trim());
       return written < 0
@@ -140,6 +167,7 @@ export const isLarge = ({ kind }: { kind: string }): boolean =>
   kind === "counterexample" ||
   kind === "reading" ||
   kind === "chart" ||
+  kind === "test" ||
   kind === "solution" ||
   kind === "diagram";
 
