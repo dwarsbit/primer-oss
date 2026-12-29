@@ -1283,3 +1283,33 @@ body,
     border-left: 0;
   }
 }
+
+/* An exam rehearsal about to start: in the middle of the page. */
+.quiz-start {
+  display: grid;
+  min-height: min(32rem, calc(100vh - 12rem));
+  place-items: center;
+}
+
+/* The outline of a quiz that is being written. */
+.quiz-outline {
+  animation: quiz-outline 2s ease-in-out infinite alternate;
+}
+.quiz-outline i {
+  display: block;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--muted-foreground) 16%, transparent);
+}
+.quiz-outline i[class*="rounded-full"] {
+  border-radius: 50%;
+}
+@keyframes quiz-outline {
+  to {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-outline {
+    animation: none;
+  }
+}

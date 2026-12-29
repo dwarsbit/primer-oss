@@ -10,27 +10,18 @@ import {
 } from "lucide-react";
 import {
   isWorked,
-  type QuizKind,
   type QuizMasterAnswer,
-  type QuizMasterPart,
   type QuizMasterPlanResponse,
   type QuizMasterQuestion,
   type QuizMasterResult,
-  type QuizSubject,
 } from "@scholarkit/contracts";
-import {
-  moreAssistantOffer,
-  useAccountPlan,
-  useBuyCredits,
-  useUpgrade,
-} from "@scholarkit/account-menu";
 import {
   BUTTON,
   PRIMARY_BUTTON,
   QUIET_BUTTON,
 } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
-import { currentLanguage, t, tn } from "@scholarkit/i18n";
+import { t, tn } from "@scholarkit/i18n";
 import {
   AnswerInput,
   answerOf,
@@ -49,13 +40,7 @@ import {
 } from "@scholarkit/quiz";
 import { confidenceOf } from "@scholarkit/degree/audit";
 import { ratingLabel } from "@/lib/labels";
-import {
-  quizNeedsPlan,
-  quizProblem,
-  quizUsedUp,
-  type QuizCandidate,
-  type QuizServer,
-} from "@/lib/quiz";
+import { quizProblem, type QuizCandidate, type QuizServer } from "@/lib/quiz";
 import {
   ASKS_PER_QUESTION,
   EXAM_MINUTES,
@@ -73,7 +58,6 @@ import {
   withCheck,
   type Asked,
 } from "@/lib/quiz-master";
-import { quizOffer } from "@/lib/upgrade-offers";
 import type { Check, Day, Topic } from "@scholarkit/degree/year";
 import { useOpenSource } from "@/lib/use-open-source";
 import { masterCard } from "@/lib/keep";
@@ -81,18 +65,9 @@ import { KeepCard, type KeepCards } from "./KeepCard";
 import { againLabel, earlierLetter, MasterQuestion } from "./MasterQuestion";
 
 type Run =
-  | { kind: "writing" }
-  | {
-      kind: "failed";
-      problem: string;
-      retry: (() => void) | null;
-      plans?: boolean;
-      usedUp?: boolean;
-    }
-  | { kind: "practice"; plan: QuizMasterPlanResponse }
+  | { kind: "practice" }
   | {
       kind: "exam";
-      plan: QuizMasterPlanResponse;
       endsAt: number;
       drafts: Record<string, Draft>;
       /** The questions the student did something in: the others aren't answered. */
@@ -100,7 +75,7 @@ type Run =
       marking: boolean;
       problem: string | null;
     }
-  | { kind: "done"; plan: QuizMasterPlanResponse; asked: Asked[] };
+  | { kind: "done"; asked: Asked[] };
 
 /**
  * The answer an exam rehearsal has to a question, or null. A situation to change, for one, is
@@ -112,51 +87,55 @@ const answerIn = (
 ) => (begun.includes(id) ? answerOf(drafts[id]) : null);
 
 /**
- * Practice or an exam rehearsal: our model writes the quiz, practice asks one question at a
- * time, harder as it goes right, with a hint and a second try; an exam rehearsal asks them all
- * against the clock and marks them at the end. The result is saved as checks of the topics
+ * Practice or an exam rehearsal our model wrote: practice asks one question at a time, harder as
+ * it goes right, with a hint and a second try; an exam rehearsal asks them all against the clock,
+ * from when this shows, and marks them at the end. The result is saved as checks of the topics
  * when the person leaves it.
  */
 export function QuizMaster({
   server,
   style,
+  plan,
   topics,
-  parts,
   sources,
-  kinds,
-  subject,
-  degree,
-  markedWork,
   today,
   onSave,
+  onDone,
   onKeep,
   onAgain,
   onClose,
 }: {
   server: QuizServer;
   style: "practice" | "exam";
-  /** The topics, in the order of the parts. */
+  plan: QuizMasterPlanResponse;
+  /** The topics, in the order of the plan's parts. */
   topics: Topic[];
-  parts: QuizMasterPart[];
   /** Each part's sources, in the order sent: where a quote comes from. */
   sources: QuizCandidate[][];
-  kinds: QuizKind[];
-  subject: QuizSubject | null;
-  degree: string;
-  markedWork: string[];
   today: Day;
   onSave: (checks: Array<{ topic: string; check: Check }>) => void;
+  /** The last question is marked. */
+  onDone: () => void;
   /** Keeps a missed question as a card in the course's deck. */
   onKeep?: KeepCards;
   /** Practice what I missed: a topic as it is with the new check, and its sources. */
   onAgain: (topic: Topic, sources: QuizCandidate[]) => void;
   onClose: () => void;
 }) {
-  const [run, setRun] = useState<Run>({ kind: "writing" });
-  const [attempt, setAttempt] = useState(0);
-  const upgrade = useUpgrade();
-  const accountPlan = useAccountPlan();
-  const buyCredits = useBuyCredits();
+  const [run, setRun] = useState<Run>(() =>
+    style === "practice"
+      ? { kind: "practice" }
+      : {
+          kind: "exam",
+          endsAt: Date.now() + EXAM_MINUTES * 60_000,
+          drafts: Object.fromEntries(
+            plan.questions.map((one) => [one.id, emptyDraft(one)]),
+          ),
+          begun: [],
+          marking: false,
+          problem: null,
+        },
+  );
 
   // The checks to save once the person leaves the result: a mark can still change there.
   const unsaved = useRef<Array<{ topic: string; check: Check }> | null>(null);
@@ -172,76 +151,16 @@ export function QuizMaster({
     [],
   );
 
-  const failed = (error: unknown, retry: () => void) => {
-    const plans = quizNeedsPlan(error);
-    if (plans) upgrade?.(quizOffer());
-    return {
-      kind: "failed" as const,
-      problem: quizProblem(error),
-      plans,
-      usedUp: quizUsedUp(error),
-      retry,
-    };
-  };
-
-  // The quiz.
-  useEffect(() => {
-    let current = true;
-    server
-      .quizMasterPlan({
-        style,
-        parts,
-        kinds,
-        language: currentLanguage(),
-        degree: degree.slice(0, 200),
-        subject,
-        markedWork,
-      })
-      .then(
-        (plan) => {
-          if (!current) return;
-          setRun(
-            style === "practice"
-              ? { kind: "practice", plan }
-              : {
-                  kind: "exam",
-                  plan,
-                  endsAt: Date.now() + EXAM_MINUTES * 60_000,
-                  drafts: Object.fromEntries(
-                    plan.questions.map((one) => [one.id, emptyDraft(one)]),
-                  ),
-                  begun: [],
-                  marking: false,
-                  problem: null,
-                },
-          );
-        },
-        (error: unknown) => {
-          if (current)
-            setRun(
-              failed(error, () => {
-                setRun({ kind: "writing" });
-                setAttempt((n) => n + 1);
-              }),
-            );
-        },
-      );
-    return () => {
-      current = false;
-    };
-    // The quiz is written once, and again on Try again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
-
-  const finish = (plan: QuizMasterPlanResponse, asked: Asked[]) => {
+  const finish = (asked: Asked[]) => {
     unsaved.current = quizMasterChecks(asked, topics, today);
-    setRun({ kind: "done", plan, asked });
+    setRun({ kind: "done", asked });
+    if (run.kind !== "done") onDone();
   };
 
   const handIn = async (run: Run & { kind: "exam" }) => {
     if (run.marking) return;
     setRun({ ...run, marking: true, problem: null });
-    const answers = run.plan.questions.flatMap((question) => {
+    const answers = plan.questions.flatMap((question) => {
       const answer = answerIn(run, question.id);
       const before = followed(question);
       const earlier = before ? answerIn(run, before) : null;
@@ -250,11 +169,10 @@ export function QuizMaster({
     try {
       const results =
         answers.length > 0
-          ? (await server.quizMasterAnswer({ token: run.plan.token, answers })).results
+          ? (await server.quizMasterAnswer({ token: plan.token, answers })).results
           : [];
       finish(
-        run.plan,
-        run.plan.questions.map((question) => ({
+        plan.questions.map((question) => ({
           question,
           answer: answers.find((one) => one.id === question.id)?.answer ?? null,
           result: results.find((one) => one.id === question.id) ?? null,
@@ -268,87 +186,23 @@ export function QuizMaster({
 
   return (
     <div className="quiz-master">
-      {run.kind === "writing" && (
-        <>
-          <p
-            className="flex items-center gap-2 py-6 text-muted-foreground"
-            role="status"
-          >
-            <LoaderCircle className="size-4 animate-spin" aria-hidden />
-            {style === "practice"
-              ? t("Writing your practice quiz…")
-              : t("Writing your exam rehearsal…")}
-          </p>
-          <div className="flex justify-end">
-            <button type="button" className={BUTTON} onClick={onClose}>
-              {t("Cancel")}
-            </button>
-          </div>
-        </>
-      )}
-
-      {run.kind === "failed" && (
-        <>
-          <p className="py-4" role="alert">
-            {run.problem}
-          </p>
-          <div className="flex justify-end gap-2">
-            <button type="button" className={BUTTON} onClick={onClose}>
-              {t("Close")}
-            </button>
-            {run.usedUp && buyCredits ? (
-              <>
-                {accountPlan === "plus" && upgrade && (
-                  <button
-                    type="button"
-                    className={BUTTON}
-                    onClick={() => upgrade(moreAssistantOffer())}
-                  >
-                    {t("Upgrade to Pro")}
-                  </button>
-                )}
-                <button type="button" className={PRIMARY_BUTTON} onClick={buyCredits}>
-                  {t("Buy credits")}
-                </button>
-              </>
-            ) : run.plans ? (
-              upgrade && (
-                <button
-                  type="button"
-                  className={PRIMARY_BUTTON}
-                  onClick={() => upgrade(quizOffer())}
-                >
-                  {t("See plans")}
-                </button>
-              )
-            ) : (
-              run.retry && (
-                <button type="button" className={PRIMARY_BUTTON} onClick={run.retry}>
-                  {t("Try again")}
-                </button>
-              )
-            )}
-          </div>
-        </>
-      )}
-
       {run.kind === "practice" && (
         <Practice
           server={server}
-          plan={run.plan}
+          plan={plan}
           topics={topics}
           sources={sources}
-          onDone={(asked) => finish(run.plan, asked)}
+          onDone={(asked) => finish(asked)}
         />
       )}
 
       {run.kind === "exam" && (
         <Exam
-          plan={run.plan}
+          plan={plan}
           topics={topics}
           endsAt={run.endsAt}
           drafts={run.drafts}
-          answered={run.plan.questions
+          answered={plan.questions
             .map(({ id }) => id)
             .filter((id) => answerIn(run, id) && isFilled(run.drafts[id]))}
           marking={run.marking}
@@ -372,7 +226,7 @@ export function QuizMaster({
         <Result
           server={server}
           style={style}
-          plan={run.plan}
+          plan={plan}
           asked={run.asked}
           topics={topics}
           sources={sources}
@@ -382,7 +236,7 @@ export function QuizMaster({
             const asked = run.asked.map((one, i) =>
               i === n ? { ...one, result } : one,
             );
-            finish(run.plan, asked);
+            finish(asked);
           }}
           onAgain={(part) => {
             const checks = quizMasterChecks(run.asked, topics, today);
@@ -412,7 +266,7 @@ function Progress({
   label: string;
 }) {
   return (
-    <div className="mb-3 flex items-center gap-3">
+    <div className="sk-quiz-focus-progress mb-3 flex items-center gap-3">
       <div className="flex flex-1 gap-1" aria-hidden>
         {Array.from({ length: count }, (_, n) => {
           const one = asked[n];
@@ -933,7 +787,7 @@ function Exam({
   const before = followed(question);
   return (
     <>
-      <div className="mb-3 flex items-center gap-3">
+      <div className="sk-quiz-focus-progress mb-3 flex items-center gap-3">
         <div className="flex flex-1 gap-1">
           {questions.map((one, n) => (
             <button

@@ -1158,3 +1158,100 @@ text.sk-quiz-curve-3 {
   color: var(--foreground);
   font-weight: 600;
 }
+
+/* Focus mode: only the questions, over the whole screen. What shows how far one is goes into the
+   bar. */
+.sk-quiz-focus-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.sk-quiz-focus {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--card, var(--background));
+}
+.sk-quiz-focus-bar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px;
+  background: inherit;
+  font-size: 13px;
+}
+.sk-quiz-focus-title {
+  overflow: hidden;
+  max-width: calc(50vw - 260px);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-quiz-focus-leave {
+  display: inline-flex;
+  flex: none;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.sk-quiz-focus-leave:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.sk-quiz-focus .sk-quiz-focus-page {
+  display: grid;
+  min-height: calc(100% - 56px);
+  align-items: center;
+  padding: 8px 0 64px;
+}
+.sk-quiz-focus :is(.sk-quiz-focus-progress, .sk-quiz-progress) {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  display: flex;
+  width: 440px;
+  height: 56px;
+  align-items: center;
+  margin: 0;
+  transform: translateX(-50%);
+}
+.sk-quiz-focus .sk-quiz-prompt {
+  margin-bottom: 20px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+:root:has(.sk-quiz-focus) .task-tray {
+  display: none;
+}
+@media (max-width: 900px) {
+  .sk-quiz-focus-title {
+    max-width: none;
+  }
+  .sk-quiz-focus :is(.sk-quiz-focus-progress, .sk-quiz-progress) {
+    position: static;
+    width: auto;
+    height: auto;
+    margin-bottom: 20px;
+    transform: none;
+  }
+  .sk-quiz-focus .sk-quiz-focus-page {
+    align-items: start;
+  }
+  .sk-quiz-focus .sk-quiz-prompt {
+    font-size: 17px;
+  }
+}

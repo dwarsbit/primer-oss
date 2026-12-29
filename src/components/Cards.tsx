@@ -32,7 +32,7 @@ import { openContextMenu } from "@scholarkit/menu";
 import type { Course, Topic } from "@scholarkit/degree/year";
 import { readAnkiText } from "@/lib/anki";
 import { isDueToday, nextLabel, oftenForgotten, strength } from "@/lib/cards";
-import { draftCards } from "@/lib/draft";
+import { cardsTask } from "@/lib/draft";
 import { useDrafts } from "@/lib/draft-work";
 import { courseColor } from "@/lib/labels";
 import { server } from "@/lib/server";
@@ -50,6 +50,7 @@ import {
 import type { View } from "@/lib/views";
 import { CardDialog, FIELD } from "./CardDialog";
 import { FoundCards } from "./FoundCards";
+import { QuizFailed } from "./QuizFailed";
 import { sourceLabel } from "./Review";
 import { Illustration } from "@scholarkit/illustrations";
 
@@ -427,11 +428,9 @@ export function Cards({
       {deck && course && adding === "draft" && (
         <DraftCards
           course={course}
-          onDraft={(topic) => {
+          onDraft={async (topic) => {
+            await drafting.start(cardsTask(deck.id, course, topic));
             setAdding(null);
-            drafting.draftCards(deck.id, topic.title, () =>
-              draftCards(server, course, topic),
-            );
           }}
           onClose={() => setAdding(null)}
         />
@@ -442,7 +441,10 @@ export function Cards({
           intro={t("Change a question where it needs it, and tick the ones to keep.")}
           load={drafted}
           empty={t("No cards could be drafted on this topic.")}
-          onKeep={keep}
+          onKeep={async (found) => {
+            await keep(found);
+            drafting.kept();
+          }}
           onClose={drafting.clear}
         />
       )}
@@ -704,10 +706,13 @@ function DraftCards({
   onClose,
 }: {
   course: Course;
-  onDraft: (topic: Topic) => void;
+  /** Starts writing them, in the background. */
+  onDraft: (topic: Topic) => Promise<void>;
   onClose: () => void;
 }) {
   const [picked, setPicked] = useState(course.topics[0]?.id ?? "");
+  const [starting, setStarting] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const topic = course.topics.find((one) => one.id === picked);
   return (
     <Dialog title={t("Draft cards from my notes")} onClose={onClose}>
@@ -723,19 +728,38 @@ function DraftCards({
         options={course.topics.map((one) => ({ value: one.id, label: one.title }))}
         onChange={setPicked}
       />
-      <div className="mt-4 flex justify-end gap-2">
-        <button type="button" className={BUTTON} onClick={onClose}>
-          {t("Cancel")}
-        </button>
-        <button
-          type="button"
-          className={PRIMARY_BUTTON}
-          disabled={!topic}
-          onClick={() => topic && onDraft(topic)}
-        >
-          {t("Draft cards")}
-        </button>
-      </div>
+      {failed !== null ? (
+        <div className="mt-2 text-[13px]">
+          <QuizFailed
+            error={failed}
+            onRetry={() => setFailed(null)}
+            onClose={onClose}
+          />
+        </div>
+      ) : (
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" className={BUTTON} onClick={onClose}>
+            {t("Cancel")}
+          </button>
+          <button
+            type="button"
+            className={PRIMARY_BUTTON}
+            disabled={!topic || starting}
+            onClick={async () => {
+              if (!topic) return;
+              setStarting(true);
+              try {
+                await onDraft(topic);
+              } catch (error) {
+                setFailed(error);
+                setStarting(false);
+              }
+            }}
+          >
+            {t("Draft cards")}
+          </button>
+        </div>
+      )}
     </Dialog>
   );
 }

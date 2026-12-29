@@ -1,13 +1,8 @@
+import type { TaskRequest } from "@scholarkit/account-menu";
 import type { WaypointQuizResponse } from "@scholarkit/contracts";
 import { currentLanguage, t } from "@scholarkit/i18n";
 import type { Course, Topic } from "@scholarkit/degree/year";
-import {
-  MOST_PICKED,
-  quizCandidates,
-  quizTopic,
-  type QuizCandidate,
-  type QuizServer,
-} from "./quiz";
+import { MOST_PICKED, quizCandidates, quizTopic, type QuizCandidate } from "./quiz";
 import type { FoundCard } from "./sources";
 
 /**
@@ -16,20 +11,33 @@ import type { FoundCard } from "./sources";
  * Each question becomes a card to check: the question on the front, the right answer and why on
  * the back, the passage as its source.
  */
-export async function draftCards(
-  server: QuizServer,
-  course: Course,
-  topic: Topic,
-): Promise<FoundCard[]> {
+export function cardsTask(deck: string, course: Course, topic: Topic): TaskRequest {
   const sources = quizCandidates(course, topic)
     .filter((one) => one.picked)
     .slice(0, MOST_PICKED);
-  const quiz = await server.quiz({
-    topic: quizTopic(course, topic),
-    language: currentLanguage(),
-    sources: sources.map((one) => one.source),
-  });
-  return cardsOf(quiz, sources, topic.title);
+  return {
+    app: "primer",
+    kind: "cards",
+    name: topic.title.slice(0, 300),
+    place: { path: `cards/${deck}` },
+    data: { deck, topic: topic.title, sources } satisfies CardsWork,
+    work: {
+      kind: "route",
+      route: "/api/primer/quiz",
+      body: {
+        topic: quizTopic(course, topic),
+        language: currentLanguage(),
+        sources: sources.map((one) => one.source),
+      },
+    },
+  };
+}
+
+/** What the cards' task keeps. */
+export interface CardsWork {
+  deck: string;
+  topic: string;
+  sources: QuizCandidate[];
 }
 
 /** The questions of a quick check as cards: drafted ones, or those kept from a practice. */

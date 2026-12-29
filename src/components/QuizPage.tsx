@@ -31,7 +31,7 @@ import { newId, quizWaiting, unfinished, type WorkChecks } from "@/lib/quiz-edit
 import { QuizSaver, type SaveState } from "@/lib/quiz-saver";
 import { server } from "@/lib/server";
 import { draftQuestionsOffer } from "@/lib/upgrade-offers";
-import { useDrafts } from "@/lib/draft-work";
+import { questionsTask, useDrafts } from "@/lib/draft-work";
 import { go, pathOf, type View } from "@/lib/views";
 import { useWorkChecks } from "@/lib/work-checks";
 import { Crumbs } from "./Crumbs";
@@ -351,16 +351,22 @@ function Quiz({
         <DraftQuestions
           key={written ? "written" : "new"}
           written={written}
-          onWrite={(write) => {
+          onWrite={async (sources, request) => {
+            await drafting.start(
+              questionsTask({ id: quiz.id, title }, sources, request),
+            );
             setAdding(null);
             drafting.clear();
-            drafting.draftQuestions({ id: quiz.id, title }, write);
           }}
           courses={courses}
           title={title}
           asked={askedIn(content)}
           room={room}
-          onKeep={keep}
+          onKeep={async (found) => {
+            const lost = await keep(found);
+            drafting.kept();
+            return lost;
+          }}
           onClose={() => {
             setAdding(null);
             drafting.clear();

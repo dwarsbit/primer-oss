@@ -5,7 +5,6 @@ import {
   type WaypointQuizSource,
 } from "@scholarkit/contracts";
 import type { Course, Topic } from "@scholarkit/degree/year";
-import { ServerError } from "@scholarkit/editor/lib/account";
 import { t } from "@scholarkit/i18n";
 import type { FoundQuestion } from "./import/found";
 import { fromLabel, quizProblem } from "./quiz";
@@ -25,7 +24,7 @@ export interface DraftSource {
 /** The drafts as questions to check, each with its passage and where that is. */
 export const draftedQuestions = (
   { drafts }: QuizDraftsResponse,
-  sources: DraftSource[],
+  sources: Array<{ title: string }>,
 ): FoundQuestion[] =>
   drafts.map(({ question, from }, n) => ({
     key: `${n}`,
@@ -64,7 +63,7 @@ export function likelyTopic(
 
 /** Why questions couldn't be drafted, for the person. */
 export function draftProblem(error: unknown): string {
-  if (error instanceof ServerError)
+  if (error && typeof error === "object" && "code" in error)
     switch (error.code) {
       case "plus_needed":
         return t("Draft questions comes with Plus and Pro.");

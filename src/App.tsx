@@ -47,7 +47,9 @@ import {
   AccountMenu,
   FeedbackProvider,
   HelpMenu,
+  TaskTray,
   UpgradeProvider,
+  connectTasks,
   useUpgrade,
 } from "@scholarkit/account-menu";
 import {
@@ -62,6 +64,7 @@ import { deckFor } from "@/lib/cards";
 import { courseColor } from "@/lib/labels";
 import { server } from "@/lib/server";
 import { classesOffer } from "@/lib/upgrade-offers";
+import type { QuizStyle } from "@/lib/quiz-master";
 import { AHEAD_DAYS, comingExams, spotsByCourse, spotsFor } from "@/lib/today";
 import {
   currentAddress,
@@ -86,6 +89,7 @@ import { Header } from "./components/Header";
 import { KeepMissed } from "./components/KeepMissed";
 import { Mark } from "./components/Mark";
 import { Practice } from "./components/Practice";
+import { WrittenQuiz } from "./components/WrittenQuiz";
 import { QuizPage } from "./components/QuizPage";
 import { Quizzes } from "./components/Quizzes";
 import { Review } from "./components/Review";
@@ -93,7 +97,6 @@ import { SettingsDialog } from "./components/SettingsDialog";
 import { Today } from "./components/Today";
 import { ToGrade } from "./components/ToGrade";
 import { DraftWork, useDraftWork } from "./lib/draft-work";
-import { TaskToasts } from "@scholarkit/editor/components/TaskToasts";
 
 /** The app's name, which no language translates. */
 const APP_NAME = "Primer";
@@ -250,7 +253,13 @@ function Shell({
       ? viewOf(address)
       : viewOf(address.slice(0, cut), address.slice(cut));
   }, [address]);
-  const { tasks, work } = useDraftWork(go);
+  // What our model writes in the background, in every app.
+  useEffect(() => connectTasks(server.tasks(true)), []);
+  const { open: openTask, work } = useDraftWork(go, id, (next) => {
+    if (!degrees.some((one) => one.id === next)) return false;
+    onDegree(next);
+    return true;
+  });
   const [stats, setStats] = useState<PrimerStatsResponse | null>(null);
   const [settings, setSettings] = useState(false);
   // The sidebar over the page on a narrow window: open until the address changes.
@@ -616,32 +625,60 @@ function Shell({
     );
   } else if (view.kind === "practice" && course && degree.state === "open") {
     const topic = course.topics.find((one) => one.id === view.topic);
-    page = topic ? (
+    const plan = { id, name: named?.name ?? "" };
+    const toCourse = () => go({ kind: "course", course: course.path });
+    const quizHeader = (title: string, buttons?: ReactNode) =>
+      header(
+        title,
+        course.title,
+        <>
+          {buttons}
+          <button
+            type="button"
+            className={cn(BUTTON, "flex items-center gap-1.5")}
+            onClick={toCourse}
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            {t("Back to the course")}
+          </button>
+        </>,
+      );
+    const started = (quiz: string, style: QuizStyle) =>
+      go({ kind: "practice", course: course.path, topic: view.topic, style, quiz });
+    page = view.quiz ? (
+      <WrittenQuiz
+        key={view.quiz}
+        id={view.quiz}
+        server={server}
+        course={course}
+        degree={plan}
+        today={today}
+        header={quizHeader}
+        onSave={(checks) => degree.addChecks(course.path, checks)}
+        onKeep={(cards) => keepCards(course, cards)}
+        onStarted={started}
+        onBack={() =>
+          go({
+            kind: "practice",
+            course: course.path,
+            topic: view.topic,
+            style: view.style,
+          })
+        }
+        onClose={toCourse}
+      />
+    ) : topic ? (
       <Practice
         key={`${course.path}\n${topic.id}\n${view.style}`}
         course={course}
         topic={topic}
-        degree={named?.name ?? ""}
+        degree={plan}
         today={today}
         server={server}
         initialStyle={view.style}
-        header={(title) =>
-          header(
-            title,
-            course.title,
-            <button
-              type="button"
-              className={cn(BUTTON, "flex items-center gap-1.5")}
-              onClick={() => go({ kind: "course", course: course.path })}
-            >
-              <ArrowLeft className="size-3.5" aria-hidden />
-              {t("Back to the course")}
-            </button>,
-          )
-        }
-        onSave={(checks) => degree.addChecks(course.path, checks)}
-        onKeep={(cards) => keepCards(course, cards)}
-        onClose={() => go({ kind: "course", course: course.path })}
+        header={quizHeader}
+        onStarted={started}
+        onClose={toCourse}
       />
     ) : (
       <Missing
@@ -911,7 +948,7 @@ function Shell({
               }
             />
           )}
-          <TaskToasts tasks={tasks} />
+          <TaskTray app="primer" onOpen={openTask} />
         </div>
       </DraftWork.Provider>
     </AgreementProvider>

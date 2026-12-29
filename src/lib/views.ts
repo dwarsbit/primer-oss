@@ -1,7 +1,8 @@
 /**
  * Primer's addresses: Today at /, Review at /review (?deck=<id> for one deck), the cards at
  * /cards?deck=<id>, the exams at /exams, the drills at /drills (?drill=<kind>&level=<1|2|3>), a course at /courses?course=<path>, and
- * Practice on a topic at /practice?course=<path>&topic=<id>&style=<practice|exam|quick>. Waypoint's
+ * Practice on a topic at /practice?course=<path>&topic=<id>&style=<practice|exam|quick>, with
+ * &quiz=<id> for one that is being written or ready. Waypoint's
  * Practice in Primer links to Practice for a topic, with `degree=<id>` for the degree to open, so
  * its fields are search parameters that a course's path can be in whole.
  *
@@ -27,7 +28,14 @@ export type View =
   | { kind: "exams" }
   | { kind: "drills"; drill: DrillKind | null; level: DrillLevel }
   | { kind: "course"; course: string }
-  | { kind: "practice"; course: string; topic: string; style: QuizStyle }
+  | {
+      kind: "practice";
+      course: string;
+      topic: string;
+      style: QuizStyle;
+      /** The quiz, by the task that writes it; without one, the page to start one. */
+      quiz?: string;
+    }
   | { kind: "quizzes" }
   | { kind: "quiz"; quiz: string; page: "write" | "try" }
   | {
@@ -133,6 +141,7 @@ export function viewOf(path: string, search = ""): View {
       course,
       topic: query.get("topic") ?? "",
       style: style && STYLES.includes(style) ? style : "practice",
+      ...(query.get("quiz") ? { quiz: query.get("quiz")! } : {}),
     };
   }
   return { kind: "today" };
@@ -208,6 +217,7 @@ export function pathOf(view: View): string {
         course: view.course,
         topic: view.topic,
         style: view.style,
+        ...(view.quiz ? { quiz: view.quiz } : {}),
       }).toString()}`;
     default:
       return "/";

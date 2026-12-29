@@ -2,8 +2,6 @@ import type {
   DrillAnswerResponse,
   DrillRequest,
   DrillResponse,
-  WaypointQuizRequest,
-  WaypointQuizResponse,
   WaypointQuizSourcesRequest,
   WaypointQuizSourcesResponse,
   PrimerCard,
@@ -20,8 +18,6 @@ import type {
   QuizMasterAnswerResponse,
   QuizMasterAskRequest,
   QuizMasterAskResponse,
-  QuizMasterPlanRequest,
-  QuizMasterPlanResponse,
   Assignment,
   AssignmentChange,
   AssignmentFile,
@@ -48,8 +44,6 @@ import type {
   QuestionCheckRequest,
   QuestionCheckResponse,
   QuizAttempt,
-  QuizDraftsRequest,
-  QuizDraftsResponse,
   QuizMaterialResponse,
   QuizPictureResponse,
   QuizPreviewResponse,
@@ -177,19 +171,6 @@ export class PrimerServer extends AccountServer implements QuizServer {
     return this.call("POST", "/api/primer/quiz/sources", { json: request });
   }
 
-  quiz(request: WaypointQuizRequest): Promise<WaypointQuizResponse> {
-    return this.written("/api/primer/quiz", request);
-  }
-
-  quizMasterPlan(request: QuizMasterPlanRequest): Promise<QuizMasterPlanResponse> {
-    return this.written("/api/primer/quiz-master/plan", request);
-  }
-
-  /** Questions drafted for a teacher's quiz from their notes and readings: Plus and Pro. */
-  quizDrafts(request: QuizDraftsRequest): Promise<QuizDraftsResponse> {
-    return this.written("/api/primer/quiz-drafts", request);
-  }
-
   /** The pages of a Cursive project, or the readings of a binder. */
   material(project: string): Promise<QuizMaterialResponse> {
     return this.call("GET", `/api/primer/material/${encodeURIComponent(project)}`);
@@ -200,11 +181,6 @@ export class PrimerServer extends AccountServer implements QuizServer {
     return (
       await this.call<{ projects: ServerProject[] }>("GET", `/api/projects?app=${app}`)
     ).projects;
-  }
-
-  /** A quiz the server writes as a job: writing one can outlast a proxy's timeout. */
-  private written<T>(path: string, request: object): Promise<T> {
-    return this.callAsJob(path, request, "/api/primer/jobs");
   }
 
   /** The quizzes the account wrote, the one changed last first. */

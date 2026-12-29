@@ -19,6 +19,7 @@ export {
 } from "./Assignment";
 export { Beside, Problem, type ProblemPart } from "./Beside";
 export { Diagram } from "./Diagram";
+export { FocusButton, FocusFrame, useFocusMode } from "./Focus";
 export { Graph } from "./Graph";
 export { KIND_ORDER, kindLabel, KINDS } from "./kinds";
 export { Marks, RightAnswer } from "./Marks";

@@ -4,8 +4,10 @@ import {
   isWorked,
   QUIZ_DRAFT_COUNTS,
   teacherQuestionKinds,
+  type QuizDraftsRequest,
   type TeacherQuestionKind,
 } from "@scholarkit/contracts";
+import { useBuyCredits } from "@scholarkit/account-menu";
 import type { Course } from "@scholarkit/degree/year";
 import type { ServerProject } from "@scholarkit/editor/lib/account";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
@@ -13,15 +15,16 @@ import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { currentLanguage, t, tn } from "@scholarkit/i18n";
 import { ASKED_KINDS } from "@scholarkit/quiz";
-import {
-  draftedQuestions,
-  draftProblem,
-  likelyTopic,
-  type DraftSource,
-} from "@/lib/draft-questions";
+import { draftProblem, likelyTopic, type DraftSource } from "@/lib/draft-questions";
 import type { FoundQuestion } from "@/lib/import/found";
 import { hasWorked } from "@/lib/worked";
-import { MOST_PICKED, quizCandidates, quizTopic, sourceLine } from "@/lib/quiz";
+import {
+  MOST_PICKED,
+  quizCandidates,
+  quizTopic,
+  quizUsedUp,
+  sourceLine,
+} from "@/lib/quiz";
 import { server } from "@/lib/server";
 import { FIELD } from "./CardDialog";
 import { FoundQuestions, type KeepQuestions } from "./FoundQuestions";
@@ -56,8 +59,8 @@ export function DraftQuestions({
   room: number;
   /** The drafts, once they are written, to check. */
   written: FoundQuestion[] | null;
-  /** Writes them, after this dialog closes: it takes a minute or two. */
-  onWrite: (write: () => Promise<FoundQuestion[]>) => void;
+  /** Starts writing them, in the background: it takes a minute or two. */
+  onWrite: (sources: DraftSource[], request: QuizDraftsRequest) => Promise<void>;
   onKeep: KeepQuestions;
   onClose: () => void;
 }) {
@@ -80,6 +83,9 @@ export function DraftQuestions({
   const [sources, setSources] = useState<Sources | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [drafts, setDrafts] = useState(written);
+  const [starting, setStarting] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
+  const buyCredits = useBuyCredits();
 
   useEffect(() => {
     let live = true;
@@ -196,21 +202,23 @@ export function DraftQuestions({
       `${one.title} ${one.detail}`.toLocaleLowerCase().includes(narrowed),
   );
   const nowhere = !from && projects !== null;
-  const start = () => {
+  const start = async () => {
     const from = picked.flatMap((key) => (list ?? []).filter((one) => one.key === key));
-    onWrite(async () =>
-      draftedQuestions(
-        await server.quizDrafts({
-          topic: subject,
-          sources: from.map((one) => one.source),
-          kinds,
-          count: Math.min(count, room),
-          language: currentLanguage(),
-          asked,
-        }),
-        from,
-      ),
-    );
+    setStarting(true);
+    setFailed(null);
+    try {
+      await onWrite(from, {
+        topic: subject,
+        sources: from.map((one) => one.source),
+        kinds,
+        count: Math.min(count, room),
+        language: currentLanguage(),
+        asked,
+      });
+    } catch (error) {
+      setFailed(error);
+      setStarting(false);
+    }
   };
 
   return (
@@ -390,6 +398,20 @@ export function DraftQuestions({
           </fieldset>
         </div>
       )}
+      {failed !== null && (
+        <p className="mt-4 text-[13px] text-destructive" role="alert">
+          {draftProblem(failed)}{" "}
+          {quizUsedUp(failed) && buyCredits && (
+            <button
+              type="button"
+              className="font-medium text-foreground underline underline-offset-2"
+              onClick={buyCredits}
+            >
+              {t("Buy credits")}
+            </button>
+          )}
+        </p>
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {!nowhere && (
           <div
@@ -416,8 +438,8 @@ export function DraftQuestions({
         <button
           type="button"
           className={PRIMARY_BUTTON}
-          disabled={!picked.length || !kinds.length || !subject.title}
-          onClick={start}
+          disabled={starting || !picked.length || !kinds.length || !subject.title}
+          onClick={() => void start()}
         >
           {tn(Math.min(count, room), "Draft one question", "Draft {count} questions")}
         </button>

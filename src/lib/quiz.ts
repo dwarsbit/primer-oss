@@ -1,7 +1,7 @@
+import { taskProblem } from "@scholarkit/account-menu";
 import { ServerError } from "@scholarkit/editor/lib/account";
 import { formatNumber, t, tn } from "@scholarkit/i18n";
 import type {
-  WaypointQuizRequest,
   WaypointQuizResponse,
   WaypointQuizSource,
   WaypointQuizSourceState,
@@ -12,8 +12,6 @@ import type {
   QuizMasterAnswerResponse,
   QuizMasterAskRequest,
   QuizMasterAskResponse,
-  QuizMasterPlanRequest,
-  QuizMasterPlanResponse,
   QuizNoText,
 } from "@scholarkit/contracts";
 import { withoutDelimiters } from "@scholarkit/quiz";
@@ -96,8 +94,6 @@ export interface QuizServer {
   quizSources(
     request: WaypointQuizSourcesRequest,
   ): Promise<WaypointQuizSourcesResponse>;
-  quiz(request: WaypointQuizRequest): Promise<WaypointQuizResponse>;
-  quizMasterPlan(request: QuizMasterPlanRequest): Promise<QuizMasterPlanResponse>;
   quizMasterAnswer(request: QuizMasterAnswerRequest): Promise<QuizMasterAnswerResponse>;
   quizMasterAsk(request: QuizMasterAskRequest): Promise<QuizMasterAskResponse>;
 }
@@ -267,15 +263,20 @@ export function fromLabel(title: string, page: number | null): string {
 export const quizQuestions = (answer: WaypointQuizResponse): QuizQuestion[] =>
   answer.questions.map((question) => shuffled(question));
 
+/** The code of a refusal: the server's own, or that of a task in the background. */
+const codeOf = (error: unknown): string | null => {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" ? code : null;
+};
+
 /** Whether a quiz failed because the plan has no Practice: Free. */
-export const quizNeedsPlan = (error: unknown) =>
-  error instanceof ServerError && error.code === "plus_needed";
+export const quizNeedsPlan = (error: unknown) => codeOf(error) === "plus_needed";
 
 /** Why a quiz couldn't be written, for the person. */
 export function quizProblem(error: unknown): string {
-  if (!(error instanceof ServerError)) return t("The assistant stopped. Try again.");
-  if (error.status === 401) return t("Sign in to your Scholarkit account to practice.");
-  switch (error.code) {
+  if (error instanceof ServerError && error.status === 401)
+    return t("Sign in to your Scholarkit account to practice.");
+  switch (codeOf(error)) {
     case "plus_needed":
       return t("Practice comes with Plus and Pro.");
     case "assistant_used_up":
@@ -284,6 +285,8 @@ export function quizProblem(error: unknown): string {
       );
     case "rate_limited":
       return t("Too many quizzes at once. Wait a moment.");
+    case "too_many_tasks":
+      return taskProblem({ problem: error as { code: string; message: string } });
     case "unreadable_answer":
       return t("The assistant's quiz couldn't be read. Try again.");
     case "offline":
@@ -303,5 +306,4 @@ export function quizProblem(error: unknown): string {
 }
 
 /** Whether a quiz failed because this month's AI credits are used: extra credits, or Pro on Plus. */
-export const quizUsedUp = (error: unknown) =>
-  error instanceof ServerError && error.code === "assistant_used_up";
+export const quizUsedUp = (error: unknown) => codeOf(error) === "assistant_used_up";
