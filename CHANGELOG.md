@@ -15,6 +15,7 @@
 - **My results**: students find every class, their results and your feedback on one page, scholark.it/results. With a Scholarkit account, they can link the two and see them on their account page. Tutorials made in Cursive show there too.
 - **Next year's class**: start a new class from an earlier one. It gets the same quizzes, not shared yet and without dates.
 - **Keep what you missed**: after a teacher's quiz, keep the questions you missed as cards, and **Review** brings them back.
+- **Kinds of question**: practice, exam rehearsals and **Draft questions** show the kinds that fit your course. **More kinds** has the others, such as drawing a molecule in a computer science course.
 - **Work in the background**: a practice quiz, an exam rehearsal, a quick check, questions and cards from your notes are written while you do something else, also when you close Primer. A button at the bottom right shows how far they are, and a card says when one is ready. The clock of a rehearsal starts when you do.
 - **Focus**: show a quiz or rehearsal on the whole screen, with only the questions. Press Esc to leave it. Students have it in your quizzes too.
 - **App list**: Primer's icon at the top left opens a list of your dashboard, all our apps and the documentation, so you can go from one to another.

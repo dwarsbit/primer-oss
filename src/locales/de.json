@@ -473,6 +473,8 @@
     "one": "{count} handelt von einem Bild, einer Zeichnung oder einem Beweis und bleibt deshalb außen vor.",
     "other": "{count} handeln von einem Bild, einer Zeichnung oder einem Beweis und bleiben deshalb außen vor."
   },
+  "Fewer kinds": "Weniger Arten",
+  "More kinds": "Weitere Arten",
   "Fix line {number}": "Zeile {number} verbessern",
   "A question holds {count} atoms. Remove some of the drawing.": "In eine Frage passen {count} Atome. Entferne etwas aus der Zeichnung.",
   "There are too many arrows or words in it for one question.": "Es sind zu viele Pfeile oder Wörter für eine Frage.",

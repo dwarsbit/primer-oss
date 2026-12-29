@@ -14,9 +14,9 @@ import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Di
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { currentLanguage, t, tn } from "@scholarkit/i18n";
-import { ASKED_KINDS } from "@scholarkit/quiz";
 import { draftProblem, likelyTopic, type DraftSource } from "@/lib/draft-questions";
 import type { FoundQuestion } from "@/lib/import/found";
+import { fittingKinds } from "@/lib/quiz-master";
 import { hasWorked } from "@/lib/worked";
 import {
   MOST_PICKED,
@@ -27,6 +27,7 @@ import {
 } from "@/lib/quiz";
 import { server } from "@/lib/server";
 import { FIELD } from "./CardDialog";
+import { KindPills, useKinds } from "./KindPicker";
 import { FoundQuestions, type KeepQuestions } from "./FoundQuestions";
 
 /** From how many sources on the list gets a field to narrow it down. */
@@ -73,11 +74,6 @@ export function DraftQuestions({
   const from = chosen || (projects?.[0] ? `project:${projects[0].id}` : "");
   const [topicId, setTopicId] = useState(likely?.topic?.id ?? "");
   const [about, setAbout] = useState(title);
-  const offered = teacherQuestionKinds.filter(
-    (kind) => hasWorked || !isWorked({ kind }),
-  );
-  const [off, setOff] = useState<TeacherQuestionKind[]>([]);
-  const kinds = offered.filter((kind) => !off.includes(kind));
   const [count, setCount] = useState<number>(6);
   const [filter, setFilter] = useState("");
   const [sources, setSources] = useState<Sources | null>(null);
@@ -116,6 +112,17 @@ export function DraftQuestions({
           },
     [course, topic, about],
   );
+  const project = projects?.find((one) => `project:${one.id}` === from);
+  const picker = useKinds<TeacherQuestionKind>(
+    teacherQuestionKinds.filter((kind) => hasWorked || !isWorked({ kind })),
+    [
+      "blanks",
+      ...(course && topic
+        ? fittingKinds(course, [topic])
+        : fittingKinds({ title: about }, [], project?.name)),
+    ],
+  );
+  const { kinds } = picker;
 
   // What there is to read there: a course's by its topic, a project's whole list.
   const place = topic ? `${from} ${topic.id}` : from;
@@ -375,26 +382,7 @@ export function DraftQuestions({
 
           <fieldset>
             <legend className="quiz-label">{t("Kinds of question")}</legend>
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {offered.map((kind) => {
-                const { label, icon: Icon } = ASKED_KINDS[kind];
-                const on = kinds.includes(kind);
-                return (
-                  <button
-                    key={kind}
-                    type="button"
-                    className={cn("quiz-pill", on && "quiz-pill-on")}
-                    aria-pressed={on}
-                    onClick={() =>
-                      setOff(on ? [...off, kind] : off.filter((one) => one !== kind))
-                    }
-                  >
-                    <Icon aria-hidden />
-                    {t(label)}
-                  </button>
-                );
-              })}
-            </div>
+            <KindPills picker={picker} className="mt-1" />
           </fieldset>
         </div>
       )}

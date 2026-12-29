@@ -473,6 +473,8 @@
     "one": "One is about a picture, a drawing or a proof, so it stays out.",
     "other": "{count} are about a picture, a drawing or a proof, so they stay out."
   },
+  "Fewer kinds": "Fewer kinds",
+  "More kinds": "More kinds",
   "Fix line {number}": "Fix line {number}",
   "A question holds {count} atoms. Remove some of the drawing.": "A question holds {count} atoms. Remove some of the drawing.",
   "There are too many arrows or words in it for one question.": "There are too many arrows or words in it for one question.",

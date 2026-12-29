@@ -1,7 +1,9 @@
 import { msg, t } from "@scholarkit/i18n";
 import {
+  kindsFor,
   quizKinds,
   quizSubjects,
+  subjectsIn,
   type QuizKind,
   type QuizMasterAnswer,
   type QuizMasterPart,
@@ -57,6 +59,20 @@ export function answerableKinds(
   fine = typeof matchMedia === "function" && matchMedia("(any-pointer: fine)").matches,
 ): QuizKind[] {
   return quizKinds.filter((kind) => kind !== "sketch" || fine);
+}
+
+/**
+ * The kinds that fit a course: by the subject picked for it, or else by its name and its topics',
+ * or else by the study plan's.
+ */
+export function fittingKinds(
+  course: Pick<Course, "title" | "subject">,
+  topics: ReadonlyArray<{ title: string }>,
+  degree = "",
+): QuizKind[] {
+  if (course.subject) return kindsFor([course.subject]);
+  const named = subjectsIn(course.title, ...topics.map((one) => one.title));
+  return kindsFor(named.length ? named : subjectsIn(degree));
 }
 
 /** The exam a topic is for: the one it names, or else the course's next. Null for none. */

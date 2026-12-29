@@ -9,7 +9,7 @@ import { startTask } from "@scholarkit/account-menu";
 import { BUTTON, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { t, tn } from "@scholarkit/i18n";
-import { KIND_ORDER, KINDS } from "@scholarkit/quiz";
+import { KIND_ORDER } from "@scholarkit/quiz";
 import { confidenceOf, lectureOf } from "@scholarkit/degree/audit";
 import { ratingLabel } from "@/lib/labels";
 import {
@@ -28,6 +28,7 @@ import {
   examFor,
   examMaterial,
   examTopics,
+  fittingKinds,
   type QuizStyle,
 } from "@/lib/quiz-master";
 import { quizTask } from "@/lib/quiz-work";
@@ -39,6 +40,7 @@ import type {
   TrackerItem,
 } from "@scholarkit/degree/year";
 import { hasWorked } from "@/lib/worked";
+import { KindPills, useKinds, type KindPicker } from "./KindPicker";
 import { QuizFailed } from "./QuizFailed";
 
 type Stage =
@@ -88,17 +90,21 @@ export function Practice({
   const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(false);
   const [style, setStyle] = useState<QuizStyle>(initialStyle);
-  // The kinds off at first are the ones a person can't answer here.
-  const [off, setOff] = useState<QuizKind[]>(() => {
-    const answerable = answerableKinds();
-    return KIND_ORDER.filter((kind) => !answerable.includes(kind));
-  });
-  const offered = KIND_ORDER.filter((kind) => hasWorked || !isWorked({ kind }));
-  const kinds = offered.filter((kind) => !off.includes(kind));
   const exam = useMemo(() => examFor(asked.course, asked.topic, today), [asked, today]);
   const examList = useMemo(
     () => (exam ? examTopics(asked.course, exam, asked.topic) : []),
     [asked, exam],
+  );
+  // The kinds that fit the course are on at first, but for those a person can't answer here.
+  const [answerable] = useState(() => answerableKinds());
+  const picker = useKinds(
+    KIND_ORDER.filter((kind) => hasWorked || !isWorked({ kind })),
+    fittingKinds(
+      asked.course,
+      style === "exam" ? examList : [asked.topic],
+      degree.name,
+    ),
+    answerable,
   );
 
   // What each source has on the topic.
@@ -157,7 +163,7 @@ export function Practice({
           topic: asked.topic.id,
           style,
           name: style === "exam" && exam ? exam.title : asked.topic.title,
-          kinds,
+          kinds: picker.kinds,
           ...material,
         }),
       );
@@ -182,11 +188,7 @@ export function Practice({
     <StartOptions
       style={style}
       onStyle={setStyle}
-      kinds={kinds}
-      offered={offered}
-      onKind={(kind, on) =>
-        setOff(on ? off.filter((one) => one !== kind) : [...off, kind])
-      }
+      picker={picker}
       exam={exam}
       examTopics={examList.length}
     />
@@ -397,18 +399,13 @@ function NothingToRead({
 function StartOptions({
   style,
   onStyle,
-  kinds,
-  offered,
-  onKind,
+  picker,
   exam,
   examTopics,
 }: {
   style: QuizStyle;
   onStyle: (style: QuizStyle) => void;
-  kinds: QuizKind[];
-  /** Every kind this server asks. */
-  offered: readonly QuizKind[];
-  onKind: (kind: QuizKind, on: boolean) => void;
+  picker: KindPicker<QuizKind>;
   exam: Deadline | null;
   examTopics: number;
 }) {
@@ -487,31 +484,7 @@ function StartOptions({
       {style !== "quick" && (
         <>
           <p className="mt-4 font-medium">{t("Kinds of question")}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {offered.map((kind) => {
-              const { label, icon: Icon } = KINDS[kind];
-              const on = kinds.includes(kind);
-              return (
-                <button
-                  key={kind}
-                  type="button"
-                  aria-pressed={on}
-                  // At least one kind stays on.
-                  disabled={on && kinds.length === 1}
-                  onClick={() => onKind(kind, !on)}
-                  className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium",
-                    on
-                      ? "border-[var(--tint-edge)] bg-[var(--tint-soft)] text-[var(--tint-foreground)]"
-                      : "text-muted-foreground hover:bg-muted",
-                  )}
-                >
-                  <Icon className="size-3.5" aria-hidden />
-                  {t(label)}
-                </button>
-              );
-            })}
-          </div>
+          <KindPills picker={picker} className="mt-2" />
           <p className="mt-1.5 text-xs text-muted-foreground">
             {t(
               "Primer picks what fits the topic. Turn off what you can't answer right now, such as sketches without a pen or mouse.",

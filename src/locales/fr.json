@@ -498,6 +498,8 @@
     "many": "{count} portent sur une image, un dessin ou une preuve et restent donc de côté.",
     "other": "{count} portent sur une image, un dessin ou une preuve et restent donc de côté."
   },
+  "Fewer kinds": "Moins de types",
+  "More kinds": "Plus de types",
   "Fix line {number}": "Corriger la ligne {number}",
   "A question holds {count} atoms. Remove some of the drawing.": "Une question contient {count} atomes au plus. Retirez une partie du dessin.",
   "There are too many arrows or words in it for one question.": "Il y a trop de flèches ou de mots pour une seule question.",

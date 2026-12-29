@@ -6,6 +6,7 @@ import type {
 } from "@scholarkit/contracts";
 import {
   answerableKinds,
+  fittingKinds,
   clock,
   examFor,
   examMaterial,
@@ -326,6 +327,32 @@ describe("the quiz master", () => {
     expect(answerableKinds(true)).toContain("sketch");
     expect(answerableKinds(false)).not.toContain("sketch");
     expect(answerableKinds(false)).toHaveLength(21);
+  });
+
+  it("offers the kinds that fit the course", () => {
+    const computing = fittingKinds({ title: "Automata and formal languages" }, []);
+    expect(computing).toContain("automaton");
+    for (const kind of ["molecule", "stereo", "mechanism"])
+      expect(computing).not.toContain(kind);
+    // A course that says nothing goes by its topics, then by the study plan.
+    expect(
+      fittingKinds({ title: "Year 2" }, [{ title: "Organic chemistry" }]),
+    ).toContain("molecule");
+    expect(fittingKinds({ title: "Year 2" }, [], "BSc Computer Science")).toEqual(
+      computing,
+    );
+    // What was picked for the course goes before its name.
+    expect(
+      fittingKinds({ title: "Chemistry for programmers", subject: "computing" }, []),
+    ).toEqual(computing);
+    // Two fields have the kinds of both, and an unknown one no special ones.
+    expect(fittingKinds({ title: "Logic and statistics" }, [])).toEqual(
+      expect.arrayContaining(["proof", "test"]),
+    );
+    expect(fittingKinds({ title: "Year 2" }, [])).toEqual(
+      expect.arrayContaining(["choice", "short", "number"]),
+    );
+    expect(fittingKinds({ title: "Year 2" }, [])).not.toContain("molecule");
   });
 
   it("shows the time left as minutes and seconds", () => {

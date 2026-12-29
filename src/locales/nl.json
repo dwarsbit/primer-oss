@@ -473,6 +473,8 @@
     "one": "{count} gaat over een afbeelding, een tekening of een bewijs en blijft er dus buiten.",
     "other": "{count} gaan over een afbeelding, een tekening of een bewijs en blijven er dus buiten."
   },
+  "Fewer kinds": "Minder soorten",
+  "More kinds": "Meer soorten",
   "Fix line {number}": "Regel {number} verbeteren",
   "A question holds {count} atoms. Remove some of the drawing.": "In een vraag passen {count} atomen. Haal iets uit de tekening weg.",
   "There are too many arrows or words in it for one question.": "Er staan te veel pijlen of woorden in voor één vraag.",
