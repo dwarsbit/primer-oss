@@ -66,7 +66,7 @@ and one of [the Scholarkit apps](#the-scholarkit-apps).
 
 ## The Scholarkit apps
 
-Primer is one of nine open-source apps for students and academics. One free
+Primer is one of eleven open-source apps for students and academics. One free
 Scholarkit account keeps your projects together.
 
 | App                                         | What it's for                                                   | Source code                                              |
@@ -80,6 +80,8 @@ Scholarkit account keeps your projects together.
 | [Automata](https://scholarkit.app/automata) | Build and test automata, parse with grammars and draw L-systems | [automata-oss](https://github.com/dwarsbit/automata-oss) |
 | [Figure](https://scholarkit.app/figure)     | Draw diagrams for your paper, slides and notes                  | [figure-oss](https://github.com/dwarsbit/figure-oss)     |
 | [Logic](https://scholarkit.app/logic)       | Make truth tables and write proofs that are checked as you go   | [logic-oss](https://github.com/dwarsbit/logic-oss)       |
+| [Formula](https://scholarkit.app/formula)   | Solve equations, plot functions and check your own steps        | [formula-oss](https://github.com/dwarsbit/formula-oss)   |
+| [Chart](https://scholarkit.app/chart)       | Make charts from your data, with the numbers behind them        | [chart-oss](https://github.com/dwarsbit/chart-oss)       |
 
 ## Develop
 
