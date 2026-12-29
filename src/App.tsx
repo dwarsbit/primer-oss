@@ -816,7 +816,7 @@ function Shell({
                       <div className="px-1 pt-4 pb-1">
                         {degrees.length > 1 ? (
                           <Select
-                            className="h-7 w-full rounded-md px-1 text-xs text-muted-foreground hover:bg-accent"
+                            className="h-7 w-full rounded-md border-0 bg-transparent px-1 text-xs text-muted-foreground hover:bg-accent"
                             aria-label={t("Study plan")}
                             value={named.id}
                             options={degrees.map((one) => ({

@@ -660,7 +660,7 @@ function AddCards({
       {open && (
         <div
           role="menu"
-          className="absolute top-9 right-0 z-30 w-80 rounded-xl border bg-popover p-1.5 shadow-[var(--pop-shadow)]"
+          className="absolute top-9 right-0 z-30 w-80 rounded-xl bg-popover p-1.5 shadow-[var(--pop-shadow)]"
         >
           {items
             .filter((item) => !item.hidden)

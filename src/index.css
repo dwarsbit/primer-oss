@@ -737,7 +737,6 @@ body,
   max-width: 100%;
   margin: 0 auto;
   padding: 5px 6px 5px 14px;
-  border: 1px solid var(--border);
   border-radius: 9px;
   background: var(--popover);
   box-shadow: var(--pop-shadow);
