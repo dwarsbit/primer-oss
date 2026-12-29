@@ -17,6 +17,7 @@
 - **Keep what you missed**: after a teacher's quiz, keep the questions you missed as cards, and **Review** brings them back.
 - **Kinds of question**: practice, exam rehearsals and **Draft questions** show the kinds that fit your course. **More kinds** has the others, such as drawing a molecule in a computer science course.
 - **Work in the background**: a practice quiz, an exam rehearsal, a quick check, questions and cards from your notes are written while you do something else, also when you close Primer. A button at the bottom right shows how far they are, and a card says when one is ready. The clock of a rehearsal starts when you do.
+- **Notifications**: a bell beside your account says when students handed in work, and tells students who linked a Scholarkit account of new work from their class, of work that is due tomorrow and of work that was graded. Choose what comes in the apps and by email under **Notifications** on your account page.
 - **Focus**: show a quiz or rehearsal on the whole screen, with only the questions. Press Esc to leave it. Students have it in your quizzes too.
 - **App list**: Primer's icon at the top left opens a list of your dashboard, all our apps and the documentation, so you can go from one to another.
 - **Help**: **Source code on GitHub** in the Help menu opens the app's public repository, where you can report a bug, suggest an idea or read the code.
