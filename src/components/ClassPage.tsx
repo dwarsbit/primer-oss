@@ -6,6 +6,7 @@ import {
   ListChecks,
   LoaderCircle,
   Plus,
+  UsersRound,
 } from "lucide-react";
 import type {
   Assignment,
@@ -16,6 +17,7 @@ import type {
   TeacherQuizSummary,
   WorkKind,
 } from "@scholarkit/contracts";
+import { coursePath, pageAddress } from "@scholarkit/account-menu/addresses";
 import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
 import {
   BUTTON,
@@ -35,11 +37,11 @@ import { useAllCourses } from "@/lib/degree";
 import { quizWaiting } from "@/lib/quiz-edit";
 import { server } from "@/lib/server";
 import { shortDay } from "@/lib/sharing";
-import { go, pathOf, type View } from "@/lib/views";
+import { go } from "@/lib/views";
+import { openTab } from "@/lib/use-open-source";
 import { useWorkChecks } from "@/lib/work-checks";
 import { FIELD } from "./CardDialog";
 import { CourseBar, CourseDialog } from "./ClassCourse";
-import { ClassStudents } from "./ClassStudents";
 import { NewClassForm, ShareDialog } from "./ShareDialog";
 import { ShareLink } from "./ShareLink";
 
@@ -81,11 +83,12 @@ export function ClassPage({
   onChanged,
 }: {
   id: string;
-  /** Its students, in place of its work. */
+  /** Its students, who are in Courses since. */
   page?: "students";
   header: (title: ReactNode, detail?: ReactNode, children?: ReactNode) => ReactNode;
-  quizzes: TeacherQuizSummary[];
-  assignments: AssignmentSummary[];
+  /** Null while they load. */
+  quizzes: TeacherQuizSummary[] | null;
+  assignments: AssignmentSummary[] | null;
   /** Whether this server has student accounts, and with them assignments. */
   studentAccounts: boolean;
   /** The teacher's study plans in Waypoint, for the course the class follows. */
@@ -95,7 +98,16 @@ export function ClassPage({
 }) {
   const [group, setGroup] = useState<PrimerClassResponse | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [open, setOpen] = useState<Open | null>(null);
+  // `?add` opens Add work, as Courses does.
+  const [open, setOpen] = useState<Open | null>(() =>
+    new URLSearchParams(window.location.search).has("add") ? { kind: "add" } : null,
+  );
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("add")) return;
+    url.searchParams.delete("add");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
   const checks = useWorkChecks(
     open?.kind === "share" && open.of === "quiz" ? open.work.content : null,
   );
@@ -111,12 +123,15 @@ export function ClassPage({
     [id],
   );
   useEffect(() => void load(), [load]);
+  useEffect(() => {
+    if (page) window.location.replace(pageAddress(coursePath(id, page)));
+  }, [id, page]);
   const { courses } = useAllCourses(group?.waypoint?.project ?? null);
 
-  if (!group)
+  if (!group || page)
     return (
       <>
-        {header(t("Class"))}
+        {header(t("Course"))}
         <div className="grid flex-1 place-items-center p-6 text-[13px] text-muted-foreground">
           {problem ?? (
             <LoaderCircle className="size-5 animate-spin" aria-label={t("Loading")} />
@@ -166,22 +181,15 @@ export function ClassPage({
 
   const followed = courses.find((one) => one.course.path === group.waypoint?.course);
   const canStudents = studentAccounts || group.students > 0;
-  const tabs = canStudents && (
-    <Tabs id={group.id} page={page} students={group.students} />
-  );
   const showsCourse = group.waypoint !== null || plans.length > 0;
 
   return (
     <>
       {header(
         group.name,
-        tabs ? (
-          <div className="max-md:hidden">{tabs}</div>
-        ) : (
-          (group.work.length
-            ? tn(group.work.length, "One quiz", "{count} quizzes")
-            : null) || undefined
-        ),
+        group.work.length && !canStudents
+          ? tn(group.work.length, "One quiz", "{count} quizzes")
+          : undefined,
         <>
           <button
             type="button"
@@ -190,6 +198,11 @@ export function ClassPage({
             aria-haspopup="menu"
             onClick={(event) =>
               openContextMenu(event, [
+                {
+                  label: t("Open in Courses"),
+                  onSelect: () => openTab(coursePath(group.id)),
+                },
+                "separator",
                 { label: t("Rename…"), onSelect: () => setOpen({ kind: "rename" }) },
                 ...(showsCourse
                   ? [
@@ -210,41 +223,44 @@ export function ClassPage({
           >
             <Ellipsis className="size-4" aria-hidden />
           </button>
+          {canStudents && (
+            <button
+              type="button"
+              className={cn(BUTTON, "flex items-center gap-1.5 max-sm:hidden")}
+              title={t("Opens in Courses")}
+              onClick={() => openTab(coursePath(group.id, "students"))}
+            >
+              <UsersRound className="size-3.5" aria-hidden />
+              {group.students
+                ? tn(group.students, "{count} student", "{count} students")
+                : t("Students")}
+            </button>
+          )}
           <button
             type="button"
             className={cn(BUTTON, "flex items-center gap-1.5")}
             onClick={() => setOpen({ kind: "link" })}
           >
             <Link2 className="size-3.5" aria-hidden />
-            {t("Class link")}
+            {t("Course link")}
           </button>
-          {group.work.length > 0 && !page && (
-            <span className="max-sm:hidden">{add}</span>
-          )}
+          {group.work.length > 0 && <span className="max-sm:hidden">{add}</span>}
         </>,
       )}
-      {tabs && <div className="border-b px-3 py-1.5 md:hidden">{tabs}</div>}
       <div className="page-body">
         {problem && <p className="px-5 pt-3 text-[13px] text-destructive">{problem}</p>}
-        {page && canStudents ? (
-          <ClassStudents
-            group={group}
-            canAdd={studentAccounts}
-            onLink={() => setOpen({ kind: "link" })}
-            onChanged={changed}
-          />
-        ) : group.work.length === 0 ? (
+        {group.work.length === 0 ? (
           <div className="is-empty px-5">
             <div className="page-empty">
               <Illustration name="easel" width={160} className="mb-3" />
               <h2 className="text-[15px] font-semibold">
                 {studentAccounts
-                  ? t("Give this class a quiz or an assignment")
-                  : t("Give this class a quiz")}
+                  ? t("Give this course a quiz or an assignment")
+                  : t("Give this course a quiz")}
               </h2>
               <p className="mt-1 mb-4 text-[13px] text-muted-foreground">
                 {t(
-                  "Share the class link once. Everything you add shows up on its page, and you see how the class did on each.",
+                  "Share the course link once. Everything you add shows up on its page, and you see how your students did on each.",
                 )}
               </p>
               {add}
@@ -370,18 +386,18 @@ export function ClassPage({
             <ShareLink
               url={group.url}
               note={t(
-                "Put it on your course page or a slide. Students find everything that is open to this class there.",
+                "Put it on a slide or in your university's learning platform. Students find everything that is open to them there.",
               )}
             />
           </div>
         </Dialog>
       )}
-      {open?.kind === "add" && (
+      {open?.kind === "add" && quizzes && (assignments || !studentAccounts) && (
         <AddWork
           quizzes={quizzes.filter(
             ({ id: quiz }) => !group.work.some((work) => work.share.quiz === quiz),
           )}
-          assignments={assignments.filter(
+          assignments={(assignments ?? []).filter(
             ({ id: one }) => !group.work.some((work) => work.share.quiz === one),
           )}
           both={studentAccounts}
@@ -430,9 +446,9 @@ export function ClassPage({
         <ConfirmDialog
           title={t("Delete {name}?", { name: group.name })}
           body={t(
-            "Its page goes, with what this class answered and handed in. Your quizzes and assignments stay. This can't be undone.",
+            "Its page and list of students go, with what they answered and handed in. Your quizzes and assignments stay. This can't be undone.",
           )}
-          confirmLabel={t("Delete class")}
+          confirmLabel={t("Delete course")}
           onCancel={() => setOpen(null)}
           onConfirm={() => {
             setOpen(null);
@@ -447,45 +463,6 @@ export function ClassPage({
         />
       )}
     </>
-  );
-}
-
-/** The class's work, and its students. */
-function Tabs({
-  id,
-  page,
-  students,
-}: {
-  id: string;
-  page?: "students";
-  students: number;
-}) {
-  const tabs: Array<[View, string, boolean]> = [
-    [{ kind: "class", class: id }, t("Work"), !page],
-    [
-      { kind: "class", class: id, page: "students" },
-      students
-        ? t("Students {count}", { count: formatNumber(students) })
-        : t("Students"),
-      !!page,
-    ],
-  ];
-  return (
-    <nav className="page-tabs" aria-label={t("Class")}>
-      {tabs.map(([target, label, active]) => (
-        <a
-          key={pathOf(target)}
-          href={pathOf(target)}
-          aria-current={active ? "page" : undefined}
-          onClick={(event) => {
-            event.preventDefault();
-            go(target);
-          }}
-        >
-          {label}
-        </a>
-      ))}
-    </nav>
   );
 }
 
@@ -591,10 +568,10 @@ function AddWork({
           <p className="mt-1.5 text-[13px] text-muted-foreground">
             {both
               ? t(
-                  "Everything you wrote is in this class. Write more under Quizzes or Assignments.",
+                  "Everything you wrote is in this course. Write more under Quizzes or Assignments.",
                 )
               : t(
-                  "Every quiz you wrote is in this class. Write another under Quizzes.",
+                  "Every quiz you wrote is in this course. Write another under Quizzes.",
                 )}
           </p>
           <div className="mt-4 flex justify-end gap-2">
@@ -633,7 +610,7 @@ function Rename({
   const [name, setName] = useState(group.name);
   const [problem, setProblem] = useState<string | null>(null);
   return (
-    <Dialog title={t("Rename class")} onClose={onClose}>
+    <Dialog title={t("Rename course")} onClose={onClose}>
       <form
         className="mt-3 grid gap-3"
         onSubmit={(event) => {
@@ -647,7 +624,7 @@ function Rename({
         <input
           autoFocus
           className={FIELD}
-          aria-label={t("Name of the class")}
+          aria-label={t("Name of the course")}
           maxLength={120}
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -681,7 +658,7 @@ export function NewClassDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog title={t("New class")} onClose={onClose}>
+    <Dialog title={t("New course")} onClose={onClose}>
       <div className="mt-3">
         <NewClassForm
           earlier={earlier}

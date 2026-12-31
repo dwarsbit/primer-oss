@@ -212,7 +212,7 @@ function Page({
             onClick={() => setSharing(true)}
           >
             <Send className="size-3.5" aria-hidden />
-            {t("Give to a class…")}
+            {t("Give to a course…")}
           </button>
         </>,
       )}

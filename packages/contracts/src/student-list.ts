@@ -1,4 +1,4 @@
-import { studentEmail, studentName, studentNumber } from "@scholarkit/contracts";
+import { studentEmail, studentName, studentNumber } from "./students.js";
 
 /**
  * A list of students as a teacher pastes it: from a spreadsheet (tabs, commas or semicolons

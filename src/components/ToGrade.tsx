@@ -54,7 +54,7 @@ export function ToGrade({
               <Illustration name="easel" width={160} className="mb-3" />
               <h2 className="text-[15px] font-semibold">{t("Nothing to grade yet")}</h2>
               <p className="mt-1 text-[13px] text-muted-foreground">
-                {t("Give a class an assignment. What students hand in shows up here.")}
+                {t("Give a course an assignment. What students hand in shows up here.")}
               </p>
             </div>
           </div>

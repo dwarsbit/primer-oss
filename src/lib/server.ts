@@ -27,13 +27,11 @@ import type {
   AskedAnswer,
   AskedItem,
   AskedResult,
-  ClassStudentsResponse,
   ClassWorkResponse,
   CourseWork,
   CourseWorkResponse,
   GradeWorkRequest,
   GradingWork,
-  ListStudentsRequest,
   PrimerClass,
   PrimerClassChange,
   PrimerClassRequest,
@@ -304,29 +302,6 @@ export class PrimerServer extends AccountServer implements QuizServer {
     return this.call("PATCH", `/api/primer/classes/${encodeURIComponent(id)}`, {
       json: change,
     });
-  }
-
-  /** Every student of a class, and how each quiz went. */
-  classStudents(id: string): Promise<ClassStudentsResponse> {
-    return this.call("GET", `/api/primer/classes/${encodeURIComponent(id)}/students`);
-  }
-
-  /** Puts students on a class's list. They get no email. */
-  listStudents(
-    id: string,
-    students: ListStudentsRequest["students"],
-  ): Promise<ClassStudentsResponse> {
-    return this.call("POST", `/api/primer/classes/${encodeURIComponent(id)}/students`, {
-      json: { students },
-    });
-  }
-
-  /** Takes a student out of a class, with what they answered there. */
-  async removeStudent(id: string, student: string): Promise<void> {
-    await this.call(
-      "DELETE",
-      `/api/primer/classes/${encodeURIComponent(id)}/students/${encodeURIComponent(student)}`,
-    );
   }
 
   /** How each student did on a quiz that asks for a student account. */

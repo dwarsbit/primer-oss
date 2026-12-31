@@ -1,6 +1,6 @@
 import type { ClassStudent, QuizShare, StudentDid } from "@scholarkit/contracts";
 import { describe, expect, it } from "vitest";
-import { classCsv, csvOf, pointsCsv, quizCsv } from "./csv";
+import { csvOf, pointsCsv, quizCsv } from "./csv";
 
 const student: ClassStudent = {
   id: "a",
@@ -56,34 +56,6 @@ describe("results as CSV", () => {
       "2027-03-12",
       null,
       "Partly right",
-    ]);
-  });
-
-  it("has a column a quiz and an assignment for a class", () => {
-    expect(
-      classCsv({
-        most: null,
-        work: [
-          { share: "s", kind: "quiz", quiz: "q", title: "ANOVA" },
-          { share: "t", kind: "quiz", quiz: "r", title: "Means" },
-          { share: "u", kind: "assignment", quiz: "a", title: "Report" },
-          { share: "v", kind: "assignment", quiz: "b", title: "Plan" },
-        ],
-        students: [
-          {
-            student,
-            since: "",
-            did: { s: did },
-            handedIn: {
-              u: { at: "", late: false, graded: { score: 9, of: 10 } },
-              v: { at: "", late: true, graded: null },
-            },
-          },
-        ],
-      }).map((row) => row.slice(4)),
-    ).toEqual([
-      ["ANOVA (%)", "Means (%)", "Report (%)", "Plan (%)"],
-      [89, null, 90, null],
     ]);
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readStudents } from "./student-list";
+import { readStudents } from "./student-list.js";
 
 const noor = { name: "Noor El Amrani", email: "noor@student.example.edu" };
 

@@ -113,7 +113,7 @@ export function ShareDialog({
 
   const given = kind === "assignment";
   const title = given
-    ? t("Give {name} to a class", { name: quiz.title })
+    ? t("Give {name} to a course", { name: quiz.title })
     : t("Share {name}", { name: quiz.title });
   if (!shares || !classes)
     return (
@@ -170,10 +170,10 @@ export function ShareDialog({
   return (
     <Dialog title={title} onClose={onClose} className="share-dialog">
       <div className="mt-3 grid gap-4 text-[13px]">
-        <Row label={given ? t("Class") : t("Share with")}>
+        <Row label={given ? t("Course") : t("Share with")}>
           <Select
             className={FIELD}
-            aria-label={given ? t("Class") : t("Share with")}
+            aria-label={given ? t("Course") : t("Share with")}
             value={who === "new" ? NEW : (who.class ?? LINK)}
             options={[
               ...(given
@@ -190,7 +190,7 @@ export function ShareDialog({
                 label: one.name,
                 note: sharedWith(one.id) ? t("Shared") : undefined,
               })),
-              { value: NEW, label: t("New class…") },
+              { value: NEW, label: t("New course…") },
             ]}
             onChange={(value) => {
               setProblem(null);
@@ -216,9 +216,12 @@ export function ShareDialog({
               url={share.url}
               note={
                 share.class
-                  ? t("It's on the page of {class} too, with the class's other work.", {
-                      class: share.class.name,
-                    })
+                  ? t(
+                      "It's on the page of {class} too, with the course's other work.",
+                      {
+                        class: share.class.name,
+                      },
+                    )
                   : t("Anyone with the link can answer. There is no public list.")
               }
             />
@@ -512,20 +515,20 @@ function Settings({
       <p className="text-xs text-muted-foreground">
         {given
           ? t(
-              "Students sign in with a code by email. They see their points and your feedback under My results once you give the work back.",
+              "Students sign in with a code by email. They see their points and your feedback under My courses once you give the work back.",
             )
           : named
             ? t(
-                "Students sign in with a code by email and find how they did under My results. They can still answer after the due date.",
+                "Students sign in with a code by email and find how they did under My courses. They can still answer after the due date.",
               )
             : t(
                 "Students answer without an account. You see totals for each question from 5 students on, never who answered. They can still answer after the due date.",
               )}
         {named && accounts?.most
-          ? ` ${t("The class has room for {count} students.", { count: accounts.most })}`
+          ? ` ${t("The course has room for {count} students.", { count: accounts.most })}`
           : null}
         {accounts && !accounts.forClass
-          ? ` ${t("To ask for a student account, share it with a class.")}`
+          ? ` ${t("To ask for a student account, share it with a course.")}`
           : null}
       </p>
     </div>
@@ -691,7 +694,7 @@ function NewShare({
           disabled={busy || waiting !== null || needsAgreement}
           onClick={() => onShare(settings)}
         >
-          {kind === "assignment" ? t("Give to the class") : t("Share")}
+          {kind === "assignment" ? t("Give to the course") : t("Share")}
         </button>
       </Footer>
     </>
@@ -731,7 +734,7 @@ export function NewClassForm({
       <input
         autoFocus
         className={FIELD}
-        aria-label={t("Name of the class")}
+        aria-label={t("Name of the course")}
         placeholder={t("Such as Statistics with R, group 2")}
         maxLength={120}
         value={name}
@@ -744,7 +747,7 @@ export function NewClassForm({
             aria-label={t("Start from")}
             value={from}
             options={[
-              { value: EMPTY, label: t("An empty class") },
+              { value: EMPTY, label: t("An empty course") },
               ...earlier.map((one) => ({ value: one.id, label: one.name })),
             ]}
             onChange={setFrom}
@@ -754,10 +757,10 @@ export function NewClassForm({
       <p className="text-xs text-muted-foreground">
         {from
           ? t(
-              "The new class gets the same work, not shared yet and without dates. Students and what they did stay in the class they were in.",
+              "The new course gets the same work, not shared yet and without dates. Students and what they did stay in the course they were in.",
             )
           : t(
-              "A class has a page with everything you share with it. Students need its link once.",
+              "A course has a page with everything you share with it. Students need its link once.",
             )}
       </p>
       {problem && <Problem text={problem} />}
@@ -767,7 +770,7 @@ export function NewClassForm({
           className={PRIMARY_BUTTON}
           disabled={busy || !name.trim()}
         >
-          {t("Make class")}
+          {t("Make course")}
         </button>
       </div>
     </form>

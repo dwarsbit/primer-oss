@@ -1,30 +1,23 @@
 import type {
   ClassStudent,
-  ClassStudentsResponse,
   ClassWorkResponse,
   QuizStudentsResponse,
 } from "@scholarkit/contracts";
+import {
+  csvOf as rowsToCsv,
+  csvSeparator,
+  saveCsv as saveFile,
+  type CsvCell,
+} from "@scholarkit/account-menu/csv";
 import { formatNumber, t } from "@scholarkit/i18n";
 
 /** Results as a file a spreadsheet opens: a row a student. */
 
-type Cell = string | number | null;
+type Cell = CsvCell;
 
-/**
- * Rows as CSV. Where a decimal is a comma, Excel splits columns at semicolons. Text a spreadsheet
- * would run as a formula starts with an apostrophe: students type their own names.
- */
-export function csvOf(rows: Cell[][], separator = separatorHere()): string {
-  const cell = (value: Cell) => {
-    if (value === null) return "";
-    if (typeof value === "number") return String(value);
-    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-    return /["\n\r,;\t]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-  };
-  return rows.map((row) => row.map(cell).join(separator)).join("\r\n") + "\r\n";
-}
-
-const separatorHere = () => (formatNumber(1.5).includes(",") ? ";" : ",");
+/** Rows as CSV, with the separator Excel expects in the reader's language. */
+export const csvOf = (rows: Cell[][], separator = csvSeparator(formatNumber)) =>
+  rowsToCsv(rows, separator);
 
 const whoColumns = () => [
   t("Name"),
@@ -55,7 +48,7 @@ export function quizCsv(
   return [
     [
       ...whoColumns(),
-      ...(classes ? [t("Class")] : []),
+      ...(classes ? [t("Course")] : []),
       t("Right"),
       t("Questions"),
       t("Percent"),
@@ -80,19 +73,6 @@ export function quizCsv(
     ]),
   ];
 }
-
-/** A class's results, in percent: each student's best on every quiz, and their points. */
-export const classCsv = ({ work, students }: ClassStudentsResponse): Cell[][] => [
-  [...whoColumns(), ...work.map(({ title }) => `${title} (%)`)],
-  ...students.map(({ student, did, handedIn }) => [
-    ...who(student),
-    ...work.map(({ share, kind }) => {
-      if (kind === "quiz") return percent(did[share]?.best ?? null);
-      const graded = handedIn[share]?.graded;
-      return percent(graded ? { right: graded.score, of: graded.of } : null);
-    }),
-  ]),
-];
 
 /**
  * An assignment's points: every student of the class, with the points of each criterion. Work
@@ -125,13 +105,6 @@ export const pointsCsv = ({ criteria, students }: ClassWorkResponse): Cell[][] =
   }),
 ];
 
-/** Saves rows as "<name>.csv". The mark at its start tells Excel that it is UTF-8. */
-export function saveCsv(name: string, rows: Cell[][]) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(
-    new Blob(["\ufeff", csvOf(rows)], { type: "text/csv;charset=utf-8" }),
-  );
-  link.download = `${name.replace(/[\\/:*?"<>|]+/g, " ").trim() || t("Results")}.csv`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1_000);
-}
+/** Saves rows as "<name>.csv". */
+export const saveCsv = (name: string, rows: Cell[][]) =>
+  saveFile(name.trim() || t("Results"), csvOf(rows));

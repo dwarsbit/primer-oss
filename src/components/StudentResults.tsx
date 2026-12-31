@@ -115,7 +115,9 @@ export function StudentResults({
           </h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
             {lines.length === 0
-              ? t("Students show here once they join the class with a student account.")
+              ? t(
+                  "Students show here once they join the course with a student account.",
+                )
               : t("Best result of each student. Open one to see their answers.")}
           </p>
         </div>
@@ -144,7 +146,7 @@ export function StudentResults({
           <thead>
             <tr>
               <th>{t("Student")}</th>
-              <th>{classes ? t("Class") : t("Student number")}</th>
+              <th>{classes ? t("Course") : t("Student number")}</th>
               <th>{t("Best result")}</th>
               <th>{t("Tries")}</th>
               <th>{t("Last answered")}</th>

@@ -21,7 +21,6 @@ import {
   Repeat,
   Settings as SettingsIcon,
   Sun,
-  UsersRound,
 } from "lucide-react";
 import type {
   AssignmentSummary,
@@ -541,8 +540,8 @@ function Shell({
         key={view.class}
         id={view.class}
         header={header}
-        quizzes={quizzes ?? []}
-        assignments={assignments ?? []}
+        quizzes={quizzes}
+        assignments={assignments}
         page={view.page}
         studentAccounts={accounts}
         plans={degrees}
@@ -779,13 +778,13 @@ function Shell({
                     <>
                       <div className="flex items-center justify-between pt-4 pr-0.5 pb-1 pl-2">
                         <h2 className="text-xs text-muted-foreground">
-                          {t("Classes")}
+                          {t("Courses")}
                         </h2>
                         <button
                           type="button"
                           className="quiz-icon size-6"
-                          aria-label={t("New class…")}
-                          title={t("New class…")}
+                          aria-label={t("New course…")}
+                          title={t("New course…")}
                           onClick={addClass}
                         >
                           <Plus className="size-3.5" aria-hidden />
@@ -795,7 +794,7 @@ function Shell({
                         row(
                           { kind: "class", class: one.id },
                           one.name,
-                          <UsersRound aria-hidden />,
+                          <GraduationCap aria-hidden />,
                           one.quizzes,
                           accounts
                             ? tn(
@@ -808,7 +807,7 @@ function Shell({
                       )}
                       {classes.classes.length === 0 && (
                         <p className="px-2 py-1 text-xs text-muted-foreground">
-                          {t("Give a class its quizzes on one page.")}
+                          {t("Give a course its quizzes on one page.")}
                         </p>
                       )}
                     </>

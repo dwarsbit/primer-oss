@@ -15,12 +15,12 @@ export const quizOffer = (): UpgradeOffer => ({
 /** What the upgrade dialog says for a second class. */
 export const classesOffer = (): UpgradeOffer => ({
   plan: "pro",
-  feature: t("Classes"),
-  title: t("Get more classes with Pro"),
+  feature: t("Courses"),
+  title: t("Get more courses with Pro"),
   sentence: t(
-    "Your plan has room for one class. With Pro, make one for every course and group you teach. Quizzes stay free.",
+    "Your plan has room for one course. With Pro, make one for every course and group you teach. Quizzes stay free.",
   ),
-  highlight: t("As many classes as you teach"),
+  highlight: t("As many courses as you teach"),
 });
 
 /** What the upgrade dialog says for Draft cards from my notes. */

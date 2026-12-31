@@ -61,7 +61,7 @@ export function CourseBar({
         ) : (
           <span className="text-muted-foreground">
             {t(
-              "Is this class a course in Waypoint? Then its quizzes go by week and topic.",
+              "Do you plan this course in Waypoint? Then its quizzes go by week and topic.",
             )}
           </span>
         )}
@@ -104,7 +104,7 @@ export function CourseDialog({
   };
   return (
     <Dialog
-      title={t("Course of {name} in Waypoint", { name: group.name })}
+      title={t("{name} in Waypoint", { name: group.name })}
       className="share-dialog"
       onClose={onClose}
     >
